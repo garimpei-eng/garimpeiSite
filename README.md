@@ -4,27 +4,43 @@ Site estático (HTML + CSS + JS, sem build). Funciona direto na Vercel.
 
 ## Arquivos
 
-- `index.html`: o site inteiro. A configuração e a lista de achados ficam no fim do arquivo.
+- `index.html`: o site inteiro. A configuração fica no fim do arquivo.
+- `garimpei-achados-modelo.csv`: modelo para criar a planilha dos achados.
 - `privacidade.html`: política de privacidade simples. Revise antes de publicar.
 - `assets/`: Pepita, favicon e, depois, as fotos dos achados (sugestão: `assets/achados/`).
 
-## Como atualizar
+## Como atualizar os achados (pela planilha)
 
-Abra `index.html` e procure por `CONFIGURAÇÃO`:
+O site lê os achados de uma planilha do Google. Depois de ligar, atualizar é só adicionar uma linha.
 
-- `grupoWhatsApp`: cole o link de convite da comunidade. Enquanto estiver vazio, o botão mostra "Grupo abre em breve".
-- `instagram`, `tiktok`, `email`: já preenchidos.
+### Ligar uma vez
 
-Logo abaixo fica a lista `ACHADOS`. Cada produto é um bloco assim:
+1. Entre no Google Sheets com a conta garimpeiadm@gmail.com e crie uma planilha em branco.
+2. **Arquivo → Importar → Upload** e envie o `garimpei-achados-modelo.csv`. Escolha **Substituir planilha**.
+3. **Arquivo → Compartilhar → Publicar na Web**. Escolha a aba da planilha e o formato **Valores separados por vírgula (.csv)**. Clique em **Publicar** e copie o link.
+4. No GitHub, abra o `index.html`, procure por `planilha: ""` e cole o link entre as aspas. Clique em **Commit changes**.
 
-```js
-{ categoria: "casa", nome: "Nome do produto", frase: "Olha o que eu garimpei: ...", preco: "R$ 59,90", precoAntes: "", loja: "Shopee", link: "https://link-de-afiliado", imagem: "assets/achados/produto.jpg" },
-```
+Atenção: a planilha publicada fica visível para qualquer pessoa com o link. Não coloque nela nada além dos achados.
 
-- `categoria`: `casa`, `tech` ou `beleza`.
-- `precoAntes`: só preencha se a loja mostrar esse preço de verdade.
-- `link`: o link de afiliado. Sem link, o botão aparece como "link em breve".
-- A lista começa vazia. Enquanto estiver vazia, o site mostra a mensagem "A primeira peneirada está chegando" com os botões das redes. Assim que tiver um achado, a vitrine e os filtros aparecem sozinhos.
+### Colunas
+
+| Coluna | O que vai |
+| --- | --- |
+| Mostrar | `sim` para aparecer no site. Qualquer outra coisa esconde (bom pra tirar oferta que acabou). Dá pra transformar em caixa de seleção. |
+| Categoria | `casa`, `tech` ou `beleza` |
+| Nome | nome do produto |
+| Frase | a frase no tom do Garimpei |
+| Preço | ex.: `R$ 59,90` ou só `59,90` |
+| Preço antes | só se a loja mostrar esse preço de verdade |
+| Loja | Mercado Livre, Shein, Shopee... |
+| Link | o link de afiliado |
+| Imagem | endereço da foto do produto (na loja: botão direito na foto → copiar endereço da imagem) |
+
+As linhas mais de baixo aparecem primeiro no site. O Google leva alguns minutos para atualizar a versão publicada, então um achado novo pode demorar uns 5 minutos para aparecer.
+
+### Sem planilha
+
+Enquanto `planilha` estiver vazio, o site usa a lista `ACHADOS` dentro do `index.html`.
 
 ## Publicar na Vercel
 
