@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fila do WhatsApp · Garimpei</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2B62C4">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Página interna do Garimpei: a fila do que vai pro WhatsApp.
+   Feita pra usar no celular, com uma mão, na hora do post.
+   Cores e fontes do manual: azul domina, verde marca o que é WhatsApp, amarelo só na ação principal. */
+:root{color-scheme:light dark;--bg:light-dark(#FBF5E6,#1F160E);--ink:light-dark(#33261A,#FBF5E6);--card:light-dark(#FFFFFF,#2B2016);--line:light-dark(rgba(51,38,26,.14),rgba(251,245,230,.16));--soft:light-dark(rgba(51,38,26,.66),rgba(251,245,230,.7));--azul:#2B62C4;--azul-ink:light-dark(#2B62C4,#8FB1F0);--amarelo:#F2CE63;--baunilha:#F7E7B4;--verde:#BFD69B;--verde-esc:light-dark(#4E6B2A,#BFD69B);--marrom:#33261A;--creme:#FBF5E6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+h1,h2,h3,.f{font-family:Fredoka,"Plus Jakarta Sans",sans-serif;font-weight:600;line-height:1.1;margin:0}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amarelo);outline-offset:3px}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+
+.top{background:var(--azul);color:var(--creme);padding:18px 0 22px}
+.top .wrap{display:flex;flex-direction:column;gap:14px}
+.marca{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.logo{font:700 22px/1 Fredoka,sans-serif;color:var(--baunilha);text-decoration:none;letter-spacing:.5px}
+.marca a.site{font-size:14px;font-weight:700;opacity:.85}
+.top h1{font-size:clamp(30px,8vw,42px);color:var(--baunilha)}
+.vez{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.vez .rot{font-weight:700;font-size:15px;margin-right:2px;opacity:.9}
+.hora{border:2px solid rgba(251,245,230,.5);background:transparent;color:var(--creme);border-radius:999px;padding:6px 14px;font:600 16px/1 Fredoka,sans-serif;cursor:pointer;min-height:38px}
+.hora[aria-pressed=true]{background:var(--amarelo);border-color:var(--amarelo);color:var(--marrom)}
+.placar{font-size:15px;opacity:.92}
+.placar b{font-family:Fredoka,sans-serif;font-size:18px}
+.barra{height:8px;border-radius:99px;background:rgba(251,245,230,.25);overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--verde);border-radius:99px;transition:width .3s}
+
+main{padding:30px 18px 60px}
+.secao{margin:0 0 30px}
+.secao>header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.secao h2{font-size:24px}
+.secao .nota{font-size:14px;color:var(--soft)}
+.aviso{background:var(--baunilha);color:var(--marrom);border-radius:16px;padding:14px 16px;font-size:15px}
+.aviso.erro{background:#F6D3C8}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;display:grid;grid-template-columns:72px 1fr;gap:4px 14px}
+.card.vez1{border:2px solid var(--verde-esc)}
+.card img,.card .semfoto{width:72px;height:72px;border-radius:12px;object-fit:cover;background:var(--baunilha);grid-row:span 2}
+.card h3{font-size:18px;font-weight:600}
+.meta{font-size:14px;color:var(--soft)}
+.meta b{color:var(--ink)}
+.num{display:inline-block;min-width:24px;height:24px;border-radius:99px;background:var(--azul);color:var(--creme);font:600 14px/24px Fredoka,sans-serif;text-align:center;margin-right:6px;vertical-align:2px}
+details.msg{grid-column:1/-1;margin-top:8px}
+details.msg summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--azul-ink);list-style:none;padding:4px 0}
+details.msg summary::-webkit-details-marker{display:none}
+details.msg summary::before{content:"▸ "}details.msg[open] summary::before{content:"▾ "}
+.bolha{background:light-dark(#E7F3D8,#26341A);border-radius:4px 14px 14px 14px;padding:10px 12px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:6px}
+.acoes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 14px;border-radius:999px;font:600 16px/1.1 Fredoka,sans-serif;text-decoration:none;border:2px solid transparent;cursor:pointer;text-align:center}
+.b-copiar{background:var(--azul);color:var(--creme)}
+.b-zap{background:var(--amarelo);color:var(--marrom)}
+.b-feito{grid-column:1/-1;background:transparent;border-color:var(--line);color:var(--ink);min-height:44px;font-size:15px}
+.b-feito:hover{border-color:var(--verde-esc)}
+.btn svg{width:18px;height:18px;flex:none}
+.copiado{background:var(--verde)!important;color:var(--marrom)!important}
+
+.resto .card{grid-template-columns:52px 1fr}
+.resto .card img,.resto .card .semfoto{width:52px;height:52px}
+.mais{width:100%;margin-top:4px;background:transparent;border:2px dashed var(--line);color:var(--ink)}
+
+.postados li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.postados ul{list-style:none;margin:0;padding:0}
+.postados small{color:var(--soft);display:block}
+.voltar{background:none;border:0;color:var(--azul-ink);font-weight:700;cursor:pointer;padding:8px;white-space:nowrap}
+
+.ajustes{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:15px;color:var(--soft);border-top:1px solid var(--line);padding-top:18px}
+.ajustes select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.dica{font-size:14px;color:var(--soft);margin-top:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="marca">
+      <a class="logo" href="./">GARIMPEI</a>
+      <a class="site" href="./">ver o site</a>
+    </div>
+    <h1>Fila do WhatsApp</h1>
+    <div class="vez" id="horarios" role="group" aria-label="Horário do post"><span class="rot">Horário:</span></div>
+    <div>
+      <div class="placar" id="placar" aria-live="polite">Carregando os achados…</div>
+      <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="secao" id="agora" aria-labelledby="t-agora">
+    <header><h2 id="t-agora">Poste agora</h2><span class="nota" id="n-agora"></span></header>
+    <div id="lista-agora"></div>
+  </section>
+
+  <section class="secao resto" aria-labelledby="t-resto" id="sec-resto" hidden>
+    <header><h2 id="t-resto">Depois na fila</h2><span class="nota" id="n-resto"></span></header>
+    <div id="lista-resto"></div>
+    <button class="btn mais" id="mais" hidden>Mostrar mais</button>
+  </section>
+
+  <section class="secao postados" aria-labelledby="t-post" id="sec-post" hidden>
+    <details>
+      <summary class="f" style="cursor:pointer;font-size:20px"><span id="t-post">Já postados</span> <span class="nota" id="n-post"></span></summary>
+      <ul id="lista-post"></ul>
+    </details>
+  </section>
+
+  <div class="ajustes">
+    <label>Achados por horário
+      <select id="porHorario"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+    </label>
+    <button class="voltar" id="recarregar">Atualizar a lista</button>
+  </div>
+  <p class="dica">O que tu marcas como postado fica guardado neste aparelho. Os achados vêm da planilha: só entram os que estão com <b>sim</b> em Mostrar, os mais novos primeiro. Um achado novo pode levar uns 5 minutos pra aparecer aqui.</p>
+</main>
+
+<script>
+{
+/* ======== CONFIGURAÇÃO ======== */
+const CONFIG = {
+  // Mesma planilha publicada que o site usa (aba Achados).
+  planilha: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR8hggN6_0diJlY2knE9Kt00SY37QcgENrTYjGZPdU2G3HX8XQG2rblIBUsbPHHgjoT_PMKGVfvcXx7/pub?gid=2053147930&single=true&output=csv",
+  // Aba WhatsApp da planilha (gid 911829560). Só é usada se a planilha inteira estiver publicada;
+  // se não estiver, a página monta a mensagem aqui mesmo, com o mesmo modelo da aba.
+  abaWhatsApp: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR8hggN6_0diJlY2knE9Kt00SY37QcgENrTYjGZPdU2G3HX8XQG2rblIBUsbPHHgjoT_PMKGVfvcXx7/pub?gid=911829560&single=true&output=csv",
+  horarios: [9, 12, 19],   // horários fixos do grupo
+  porHorario: 3            // quantos achados por horário (dá pra trocar no fim da página)
+};
+
+/* Modelo da mensagem. Se mudar aqui, mude também a fórmula da aba WhatsApp. */
+function montaMensagem(a) {
+  const linhas = ["*" + a.nome + "*"];
+  if (a.frase) linhas.push(a.frase);
+  linhas.push("");
+  linhas.push(a.precoAntes ? "De ~" + a.precoAntes + "~ por *" + a.preco + "*" : "Por *" + a.preco + "*");
+  linhas.push("🛒 " + a.loja);
+  linhas.push("👉 " + a.link);
+  linhas.push("");
+  linhas.push("_Link de afiliado: você paga o mesmo e o Garimpei ganha uma comissão._");
+  return linhas.join("\n");
+}
+
+/* ======== Guardado no aparelho ======== */
+const CHAVE = "garimpei-wa-postados", CHAVE_N = "garimpei-wa-por-horario";
+const guarda = {
+  ler(k, pad) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : pad; } catch (e) { return pad; } },
+  gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+let postados = guarda.ler(CHAVE, {});           // { link: "2026-12-06T21:40:00.000Z" }
+let porHorario = guarda.ler(CHAVE_N, CONFIG.porHorario);
+let itens = [], mostrarResto = 8;
+
+/* ======== Planilha ======== */
+function lerCSV(t) {
+  const linhas = []; let linha = [], cel = "", aspas = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (aspas) {
+      if (c === '"') { if (t[i + 1] === '"') { cel += '"'; i++; } else aspas = false; }
+      else cel += c;
+    } else if (c === '"') aspas = true;
+    else if (c === ",") { linha.push(cel); cel = ""; }
+    else if (c === "\n") { linha.push(cel); linhas.push(linha); linha = []; cel = ""; }
+    else if (c !== "\r") cel += c;
+  }
+  if (cel || linha.length) { linha.push(cel); linhas.push(linha); }
+  return linhas;
+}
+const semAcento = s => String(s || "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+function formataPreco(v) {
+  v = String(v || "").trim();
+  if (!v) return "";
+  if (/^\d+([.,]\d{1,2})?$/.test(v)) return "R$ " + Number(v.replace(",", ".")).toFixed(2).replace(".", ",");
+  return /^R\$/.test(v) ? v : "R$ " + v;
+}
+function tabela(texto) {
+  const [cab, ...linhas] = lerCSV(texto);
+  const col = cab.map(h => semAcento(h).replace(/[^a-z]/g, ""));
+  return linhas.map(l => nome => { const i = col.indexOf(nome); return i < 0 ? "" : (l[i] || "").trim(); });
+}
+async function baixa(url) {
+  const r = await fetch(url, { cache: "no-store" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const t = await r.text();
+  if (/^\s*</.test(t)) throw new Error("não é CSV");
+  return t;
+}
+async function carrega() {
+  const doSite = (await baixa(CONFIG.planilha).then(tabela))
+    .filter(p => p("nome") && /^(sim|s|x|true|verdadeiro|1)$/.test(semAcento(p("mostrar"))))
+    .map(p => {
+      const a = { nome: p("nome"), frase: p("frase"), preco: formataPreco(p("preco")), precoAntes: formataPreco(p("precoantes")),
+                  loja: p("loja"), link: p("link"), imagem: p("imagem"), categoria: semAcento(p("categoria")) };
+      a.mensagem = montaMensagem(a);
+      return a;
+    })
+    .reverse();
+  // Se a aba WhatsApp estiver publicada, a mensagem dela manda (assim dá pra mudar o modelo só na planilha).
+  try {
+    const daAba = new Map((await baixa(CONFIG.abaWhatsApp).then(tabela))
+      .map(p => [p("link"), p("mensagemdowhatsapp")]).filter(([l, m]) => l && m));
+    for (const a of doSite) if (daAba.has(a.link)) a.mensagem = daAba.get(a.link);
+  } catch (e) { /* aba não publicada: fica o modelo daqui */ }
+  return doSite;
+}
+
+/* ======== Horários ======== */
+function horaDaVez(agora = new Date()) {
+  const h = agora.getHours() + agora.getMinutes() / 60;
+  const hs = CONFIG.horarios.slice().sort((a, b) => a - b);
+  // Vale o horário atual até 2 h depois dele; antes disso, o próximo.
+  for (const x of hs) if (h < x + 2) return x;
+  return hs[0];
+}
+let hora = horaDaVez();
+function desenhaHorarios() {
+  const box = document.getElementById("horarios");
+  box.querySelectorAll("button").forEach(b => b.remove());
+  for (const x of CONFIG.horarios) {
+    const b = document.createElement("button");
+    b.className = "hora"; b.type = "button"; b.textContent = x + "h";
+    b.setAttribute("aria-pressed", String(x === hora));
+    b.onclick = () => { hora = x; desenhaHorarios(); desenha(); };
+    box.append(b);
+  }
+}
+
+/* ======== Desenho ======== */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function formataZap(t) {
+  return esc(t)
+    .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
+    .replace(/~([^~\n]+)~/g, "<s>$1</s>")
+    .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, "$1<i>$2</i>");
+}
+const hoje = () => new Date().toDateString();
+const postadoHoje = () => Object.values(postados).filter(d => new Date(d).toDateString() === hoje()).length;
+
+const icoCopiar = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+const icoZap = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+
+function card(a, n, grande) {
+  const el = document.createElement("article");
+  el.className = "card" + (grande && n === 1 ? " vez1" : "");
+  const foto = a.imagem ? `<img src="${esc(a.imagem)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'semfoto'}))">` : `<div class="semfoto"></div>`;
+  const preco = a.precoAntes ? `<s>${esc(a.precoAntes)}</s> <b>${esc(a.preco)}</b>` : `<b>${esc(a.preco)}</b>`;
+  el.innerHTML = `${foto}
+    <h3>${grande ? `<span class="num">${n}</span>` : ""}${esc(a.nome)}</h3>
+    <div class="meta">${preco} · ${esc(a.loja)}</div>
+    <details class="msg"${grande && n === 1 ? " open" : ""}><summary>Ver a mensagem</summary><div class="bolha">${formataZap(a.mensagem)}</div></details>
+    <div class="acoes">
+      <button class="btn b-copiar" type="button">${icoCopiar}Copiar texto</button>
+      <a class="btn b-zap" href="https://wa.me/?text=${encodeURIComponent(a.mensagem)}" target="_blank" rel="noopener">${icoZap}Abrir no WhatsApp</a>
+      <button class="btn b-feito" type="button">Já postei ✓</button>
+    </div>`;
+  const bc = el.querySelector(".b-copiar");
+  bc.onclick = async () => {
+    await copia(a.mensagem);
+    bc.classList.add("copiado"); bc.innerHTML = "Copiado!";
+    setTimeout(() => { bc.classList.remove("copiado"); bc.innerHTML = icoCopiar + "Copiar texto"; }, 1800);
+  };
+  el.querySelector(".b-feito").onclick = () => { postados[a.link] = new Date().toISOString(); guarda.gravar(CHAVE, postados); desenha(); };
+  return el;
+}
+async function copia(t) {
+  try { await navigator.clipboard.writeText(t); return; } catch (e) {}
+  const ta = document.createElement("textarea");
+  ta.value = t; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
+}
+
+function desenha() {
+  const fila = itens.filter(a => !postados[a.link]);
+  const feitos = itens.filter(a => postados[a.link]).sort((a, b) => postados[b.link].localeCompare(postados[a.link]));
+  const agora = fila.slice(0, porHorario), resto = fila.slice(porHorario);
+  const meta = porHorario * CONFIG.horarios.length, ph = postadoHoje();
+
+  document.getElementById("placar").innerHTML = `Hoje: <b>${ph}</b> de ${meta} postados · ${fila.length} na fila`;
+  document.getElementById("barra").style.width = Math.min(100, ph / meta * 100) + "%";
+
+  const la = document.getElementById("lista-agora"); la.replaceChildren();
+  const hAgora = new Date().getHours() + new Date().getMinutes() / 60;
+  const naHora = hAgora >= hora - 0.5 && hAgora < hora + 2;
+  document.getElementById("t-agora").textContent = naHora ? `Poste agora, às ${hora}h` : `Próximo post, às ${hora}h`;
+  document.getElementById("n-agora").textContent = agora.length ? `${agora.length} achado${agora.length > 1 ? "s" : ""}` : "";
+  if (!itens.length) la.innerHTML = `<p class="aviso">Nenhum achado com <b>sim</b> em Mostrar na planilha.</p>`;
+  else if (!agora.length) la.innerHTML = `<p class="aviso">A fila acabou: todos os achados no ar já foram postados. Coloca achados novos na planilha ou devolve algum dos já postados pra fila.</p>`;
+  agora.forEach((a, i) => la.append(card(a, i + 1, true)));
+
+  const sr = document.getElementById("sec-resto"), lr = document.getElementById("lista-resto");
+  sr.hidden = !resto.length; lr.replaceChildren();
+  document.getElementById("n-resto").textContent = resto.length ? `${resto.length}` : "";
+  resto.slice(0, mostrarResto).forEach(a => lr.append(card(a, 0, false)));
+  const bm = document.getElementById("mais");
+  bm.hidden = resto.length <= mostrarResto;
+  bm.onclick = () => { mostrarResto += 20; desenha(); };
+
+  const sp = document.getElementById("sec-post"), lp = document.getElementById("lista-post");
+  sp.hidden = !feitos.length; lp.replaceChildren();
+  document.getElementById("n-post").textContent = feitos.length ? `(${feitos.length})` : "";
+  for (const a of feitos) {
+    const li = document.createElement("li");
+    const d = new Date(postados[a.link]);
+    li.innerHTML = `<div>${esc(a.nome)}<small>${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></div><button class="voltar" type="button">Voltar pra fila</button>`;
+    li.querySelector("button").onclick = () => { delete postados[a.link]; guarda.gravar(CHAVE, postados); desenha(); };
+    lp.append(li);
+  }
+}
+
+async function inicia() {
+  document.getElementById("placar").textContent = "Carregando os achados…";
+  try {
+    itens = await carrega();
+    desenha();
+  } catch (e) {
+    console.warn("Garimpei: não consegui ler a planilha.", e);
+    document.getElementById("placar").textContent = "Não consegui ler a planilha.";
+    document.getElementById("lista-agora").innerHTML = `<p class="aviso erro">Não consegui ler a planilha agora. Confere a internet e toca em <b>Atualizar a lista</b>.</p>`;
+  }
+}
+
+const sel = document.getElementById("porHorario");
+sel.value = String(porHorario);
+sel.onchange = () => { porHorario = Number(sel.value); guarda.gravar(CHAVE_N, porHorario); desenha(); };
+document.getElementById("recarregar").onclick = inicia;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { const h = horaDaVez(); if (h !== hora) { hora = h; desenhaHorarios(); desenha(); } } });
+
+desenhaHorarios();
+inicia();
+}
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ Site estático (HTML + CSS + JS, sem build). Funciona direto na Vercel.
 
 - `index.html`: o site inteiro. A configuração fica no fim do arquivo.
 - `garimpei-achados-modelo.csv`: modelo para criar a planilha dos achados.
+- `whatsapp.html`: Fila do WhatsApp, página interna (não aparece no Google nem tem link no site). Ver a seção abaixo.
 - `privacidade.html`: política de privacidade simples. Revise antes de publicar.
 - `assets/`: Pepita, favicon e, depois, as fotos dos achados (sugestão: `assets/achados/`).
 
@@ -53,3 +54,15 @@ Enquanto `planilha` estiver vazio, o site usa a lista `ACHADOS` dentro do `index
 Depois disso, cada alteração enviada para o GitHub publica o site sozinha.
 
 Quando quiser um domínio próprio: registre no registro.br e adicione em **Project → Settings → Domains** na Vercel.
+
+## Fila do WhatsApp (`/whatsapp.html`)
+
+Página interna para postar os achados no grupo e no canal, à mão e rápido. Ela lê a mesma planilha do site e mostra só os achados com `sim` em Mostrar, os mais novos primeiro.
+
+- **Poste agora:** os próximos achados do horário (9h, 12h e 19h). A quantidade por horário muda no fim da página.
+- **Copiar texto:** copia a mensagem pronta.
+- **Abrir no WhatsApp:** abre o WhatsApp com a mensagem escrita; é só escolher o grupo ou o canal.
+- **Já postei:** tira o achado da fila. Fica guardado no aparelho; em "Já postados" dá pra devolver pra fila.
+
+O modelo da mensagem está em dois lugares, que precisam ficar iguais: a função `montaMensagem` no `whatsapp.html` e a fórmula da célula A2 da aba **WhatsApp** da planilha. Se a planilha inteira for publicada na web (não só a aba Achados), a página passa a usar a mensagem da aba WhatsApp.
+
