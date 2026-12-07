@@ -148,8 +148,6 @@ function montaMensagem(a) {
   linhas.push(a.precoAntes ? "De ~" + a.precoAntes + "~ por *" + a.preco + "*" : "Por *" + a.preco + "*");
   linhas.push("🛒 " + a.loja);
   linhas.push("👉 " + a.link);
-  linhas.push("");
-  linhas.push("_Link de afiliado: você paga o mesmo e o Garimpei ganha uma comissão._");
   return linhas.join("\n");
 }
 

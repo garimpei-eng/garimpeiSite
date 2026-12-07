@@ -6,7 +6,8 @@ Site estático (HTML + CSS + JS, sem build). Funciona direto na Vercel.
 
 - `index.html`: o site inteiro. A configuração fica no fim do arquivo.
 - `garimpei-achados-modelo.csv`: modelo para criar a planilha dos achados.
-- `whatsapp.html`: Fila do WhatsApp, página interna (não aparece no Google nem tem link no site). Ver a seção abaixo.
+- `whatsapp.html`: Fila do WhatsApp, página interna com senha (não aparece no Google nem tem link no site). Ver a seção abaixo.
+- `middleware.ts`: pede a senha antes de entregar a Fila do WhatsApp.
 - `privacidade.html`: política de privacidade simples. Revise antes de publicar.
 - `assets/`: Pepita, favicon e, depois, as fotos dos achados (sugestão: `assets/achados/`).
 
@@ -57,7 +58,9 @@ Quando quiser um domínio próprio: registre no registro.br e adicione em **Proj
 
 ## Fila do WhatsApp (`/whatsapp.html`)
 
-Página interna para postar os achados no grupo e no canal, à mão e rápido. Ela lê a mesma planilha do site e mostra só os achados com `sim` em Mostrar, os mais novos primeiro.
+Página interna para postar os achados no grupo e no canal, à mão e rápido.
+
+**Senha:** a página pede senha (`middleware.ts`). A senha fica na Vercel, em **Settings → Environment Variables**, na variável `FILA_SENHA` (ambiente Production). Depois de criar ou trocar a senha, faça um **Redeploy** do projeto. Sem essa variável, a página fica trancada para todo mundo. No pedido de login, o usuário pode ser qualquer um; só a senha conta. Ela lê a mesma planilha do site e mostra só os achados com `sim` em Mostrar, os mais novos primeiro.
 
 - **Poste agora:** os próximos achados do horário (9h, 12h e 19h). A quantidade por horário muda no fim da página.
 - **Copiar texto:** copia a mensagem pronta.
