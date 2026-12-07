@@ -35,6 +35,7 @@ Atenção: a planilha publicada fica visível para qualquer pessoa com o link. N
 | Loja | Mercado Livre, Shein, Shopee... |
 | Link | o link de afiliado |
 | Imagem | endereço da foto do produto (na loja: botão direito na foto → copiar endereço da imagem) |
+| Código | opcional. O mesmo número do post no Insta/TikTok (ex.: `12`). Aparece na foto do card e a pessoa acha o produto digitando `12` ou `#12` na busca do site. |
 
 As linhas mais de baixo aparecem primeiro no site. O Google leva alguns minutos para atualizar a versão publicada, então um achado novo pode demorar uns 5 minutos para aparecer.
 

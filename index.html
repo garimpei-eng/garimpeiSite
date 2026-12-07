@@ -44,7 +44,9 @@ a{color:inherit}
 .top nav{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .top nav a{font-weight:700;font-size:15px;text-decoration:none;padding:10px 12px;border-radius:999px}
 .top nav a:hover{background:var(--baunilha);color:var(--marrom)}
-@media(max-width:560px){.top nav a:not(.cta){display:none}}
+.top nav .lupa{display:inline-flex;align-items:center;gap:6px}
+.top nav .lupa svg{width:18px;height:18px}
+@media(max-width:560px){.top nav a:not(.cta):not(.lupa){display:none}.top nav .lupa span{display:none}.top nav .lupa{min-width:44px;justify-content:center}}
 .top nav .cta{background:var(--azul);color:var(--creme)}
 </style>
 <header class="top">
@@ -53,7 +55,7 @@ a{color:inherit}
       <span style="transform:rotate(-3deg) scaleY(1.06)">G</span><span style="transform:rotate(2deg) scaleX(.96);margin-left:-1px">A</span><span style="transform:rotate(-1.5deg) scaleY(1.03);margin-left:-1px">R</span><span style="transform:rotate(2.5deg);margin-left:-1px">I</span><span style="transform:rotate(-2deg) scaleY(1.05)">M</span><span style="transform:rotate(1.5deg) scaleX(.97);margin-left:-1px">P</span><span style="transform:rotate(-2.5deg) scaleY(1.04);margin-left:-1px">E</span><span style="transform:rotate(3deg);margin-left:-1px">I</span>
     </a>
     <nav aria-label="Seções">
-      <a href="#achados">Achados</a><a href="#como-funciona">Como funciona</a><a href="#sobre">Sobre</a><a class="cta" href="#grupo">Grupo</a>
+      <a class="lupa js-busca" href="#achados" aria-label="Procurar um achado"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><span>Buscar</span></a><a href="#achados">Achados</a><a href="#como-funciona">Como funciona</a><a href="#sobre">Sobre</a><a class="cta" href="#grupo">Grupo</a>
     </nav>
   </div>
 </header>
@@ -127,12 +129,36 @@ a{color:inherit}
 .estreia p{margin:0;max-width:52ch;font-size:17px}
 .estreia .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
 .estreia .btn{background:var(--azul);color:var(--creme)}
+.busca{margin:0 0 22px}
+.busca label{display:block;font-weight:700;font-size:15px;margin:0 0 8px 4px}
+.campo{position:relative;max-width:640px}
+.campo svg{position:absolute;left:18px;top:50%;width:22px;height:22px;margin-top:-11px;pointer-events:none;color:var(--azul-ink)}
+.campo input{width:100%;min-height:56px;padding:12px 56px 12px 52px;border-radius:999px;border:2px solid var(--ink);background:var(--card);color:var(--ink);font:600 17px/1.2 "Plus Jakarta Sans",sans-serif;-webkit-appearance:none;appearance:none}
+.campo input::placeholder{color:var(--ink);opacity:.5}
+.campo input:focus{outline:3px solid var(--amarelo);outline-offset:2px;border-color:var(--azul-ink)}
+.campo input::-webkit-search-cancel-button{display:none}
+.limpa{position:absolute;right:6px;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--ink);font:700 26px/1 Fredoka,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.limpa:hover{background:var(--baunilha);color:var(--marrom)}
+.limpa[hidden]{display:none}
+.busca-res{margin:8px 0 0 6px;font-size:14px;font-weight:700;opacity:.7;min-height:1.2em}
+.cod{position:absolute;left:10px;bottom:10px;font:700 13px/1 Fredoka,sans-serif;padding:5px 9px;border-radius:999px;background:var(--amarelo);color:var(--marrom)}
+.vazia .btn{background:var(--azul);color:var(--creme);margin-top:16px}
+@media(max-width:600px){.cod{font-size:11px;padding:4px 7px;left:7px;bottom:7px}.busca-res{font-size:13px}}
 </style>
 <section class="band" id="achados">
   <div class="wrap">
     <div class="head">
       <div><h2>Os achados da vez</h2><p>Coisas úteis, bonitas e com bom custo-benefício. Barato sim, com cara de barato nunca.</p></div>
       <div class="chips" role="group" aria-label="Filtrar por categoria" id="chips"></div>
+    </div>
+    <div class="busca" id="busca" role="search">
+      <label for="campo-busca">Viu um achado no Insta ou no TikTok? Procura aqui.</label>
+      <div class="campo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+        <input id="campo-busca" type="search" placeholder="Nome, loja ou código do post (ex.: #12)" autocomplete="off" enterkeyhint="search">
+        <button class="limpa" id="limpa-busca" type="button" aria-label="Limpar busca" hidden>×</button>
+      </div>
+      <p class="busca-res" id="busca-res" aria-live="polite"></p>
     </div>
     <div class="grid" id="grid" aria-live="polite"></div>
     <p class="nota" id="nota-exemplo" hidden>Os cards marcados como “exemplo” mostram o formato. Troque pelos teus achados na lista ACHADOS, no fim deste arquivo.</p>
@@ -248,7 +274,8 @@ const SITE = {
    exemplo: true mostra a etiqueta "exemplo"; apague quando for um achado real */
 const ACHADOS = [
   // Exemplo de como fica um achado (tire as duas barras // do começo da linha pra ativar):
-  // { categoria: "casa", nome: "Nome do produto", frase: "Olha o que eu garimpei: ...", preco: "R$ 59,90", precoAntes: "", loja: "Mercado Livre", link: "https://...", imagem: "https://..." },
+  // { codigo: "12", categoria: "casa", nome: "Nome do produto", frase: "Olha o que eu garimpei: ...", preco: "R$ 59,90", precoAntes: "", loja: "Mercado Livre", link: "https://...", imagem: "https://..." },
+  // codigo: o mesmo número que aparece no post do Insta/TikTok, pra pessoa achar digitando #12 na busca (pode deixar "")
 ];
 /* ============================================ */
 /* Com o link da planilha preenchido, o site usa a planilha e ignora a lista acima. */
@@ -265,15 +292,36 @@ const ICON = {
 let filtro = "todos";
 try { const f = localStorage.getItem("garimpei-filtro"); if (CATS[f]) filtro = f; } catch (e) {}
 
+/* ======== Busca ======== */
+let busca = "";
+const norm = s => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/#/g, "").trim();
+function termosBusca() { return norm(busca).split(/\s+/).filter(Boolean); }
+function achadosDaBusca() {
+  const t = termosBusca();
+  if (!t.length) return itens;
+  const inteiro = t.join(" ");
+  const porCodigo = itens.filter(a => a.codigo && norm(a.codigo) === inteiro);
+  if (porCodigo.length) return porCodigo;
+  return itens.filter(a => {
+    const txt = norm([a.nome, a.frase, a.loja, CATS[a.categoria], a.codigo].join(" "));
+    return t.every(x => txt.includes(x));
+  });
+}
+
 let itens = ACHADOS.slice();
 let carregando = !!SITE.planilha;
 
 const chips = document.getElementById("chips");
 const grid = document.getElementById("grid");
+const buscaBox = document.getElementById("busca");
+const campo = document.getElementById("campo-busca");
+const limpa = document.getElementById("limpa-busca");
+const resBusca = document.getElementById("busca-res");
 
 function desenhaChips() {
+  const base = achadosDaBusca();
   chips.innerHTML = Object.keys(CATS).map(k => {
-    const n = k === "todos" ? itens.length : itens.filter(a => a.categoria === k).length;
+    const n = k === "todos" ? base.length : base.filter(a => a.categoria === k).length;
     return `<button class="chip" type="button" data-cat="${k}" aria-pressed="${k === filtro}">${CATS[k]}<small>${n}</small></button>`;
   }).join("");
 }
@@ -287,7 +335,7 @@ function card(a) {
     ? `<a class="btn" href="${esc(link)}" target="_blank" rel="sponsored noopener">ver o achado</a>`
     : `<span class="btn" aria-disabled="true">link em breve</span>`;
   return `<article class="card c-${cat}">
-    <div class="ph${img ? "" : " vazio"}">${foto}<span class="pill">${CATS[cat]}</span>${a.exemplo ? '<span class="ex">exemplo</span>' : ""}</div>
+    <div class="ph${img ? "" : " vazio"}">${foto}<span class="pill">${CATS[cat]}</span>${a.exemplo ? '<span class="ex">exemplo</span>' : ""}${a.codigo ? `<span class="cod">#${esc(String(a.codigo).replace(/^#/, ""))}</span>` : ""}</div>
     <h3>${esc(a.nome)}</h3>
     <p class="fr">${esc(a.frase)}</p>
     <div class="preco"><b>${esc(a.preco)}</b>${a.precoAntes ? `<s>${esc(a.precoAntes)}</s>` : ""}<span>${esc(a.loja)}</span></div>
@@ -298,11 +346,13 @@ function card(a) {
 function desenhaGrid() {
   if (carregando) {
     chips.style.display = "none";
+    buscaBox.hidden = true;
     grid.innerHTML = `<div class="vazia">Peneirando os achados…</div>`;
     return;
   }
   if (!itens.length) {
     chips.style.display = "none";
+    buscaBox.hidden = true;
     const grupo = SITE.grupoWhatsApp ? `<a class="btn" href="${esc(SITE.grupoWhatsApp)}" target="_blank" rel="noopener">Entrar no grupo</a>` : "";
     grid.innerHTML = `<div class="estreia"><h3>A primeira peneirada está chegando.</h3><p>Os primeiros achados de casa, tech e beleza aparecem aqui em breve. Enquanto isso, acompanha o Garimpei nas redes pra ver tudo antes.</p><div class="acts">${grupo}<a class="btn" href="${esc(SITE.instagram)}" target="_blank" rel="noopener">Instagram</a><a class="btn" href="${esc(SITE.tiktok)}" target="_blank" rel="noopener">TikTok</a></div></div>`;
     document.getElementById("nota-exemplo").hidden = true;
@@ -310,11 +360,18 @@ function desenhaGrid() {
     return;
   }
   chips.style.display = "";
+  buscaBox.hidden = false;
   document.getElementById("nota-preco").hidden = false;
-  const lista = filtro === "todos" ? itens : itens.filter(a => a.categoria === filtro);
-  grid.innerHTML = lista.length
-    ? lista.map(card).join("")
-    : `<div class="vazia">Nenhum achado de ${esc(CATS[filtro].toLowerCase())} por aqui ainda. Volta amanhã que a peneira não para.</div>`;
+  const base = achadosDaBusca();
+  const lista = filtro === "todos" ? base : base.filter(a => a.categoria === filtro);
+  const temBusca = termosBusca().length > 0;
+  const q = esc(busca.trim());
+  let vazio;
+  if (temBusca && base.length) vazio = `<div class="vazia">Nada de ${esc(CATS[filtro].toLowerCase())} com “${q}”, mas tem em outras categorias.<br><button class="btn" type="button" data-acao="todos">Ver em todas</button></div>`;
+  else if (temBusca) vazio = `<div class="vazia">Não achei nada com “${q}”. Tenta outra palavra, o nome da loja ou o código do post.<br><button class="btn" type="button" data-acao="limpar">Limpar busca</button></div>`;
+  else vazio = `<div class="vazia">Nenhum achado de ${esc(CATS[filtro].toLowerCase())} por aqui ainda. Volta amanhã que a peneira não para.</div>`;
+  grid.innerHTML = lista.length ? lista.map(card).join("") : vazio;
+  resBusca.textContent = temBusca ? `${lista.length === 1 ? "1 achado" : lista.length + " achados"} para “${busca.trim()}”` : "";
   document.getElementById("nota-exemplo").hidden = !itens.some(a => a.exemplo);
 }
 
@@ -324,6 +381,37 @@ chips.addEventListener("click", e => {
   filtro = b.dataset.cat;
   try { localStorage.setItem("garimpei-filtro", filtro); } catch (e) {}
   desenhaChips(); desenhaGrid();
+});
+
+function limpaBusca() {
+  campo.value = ""; busca = ""; limpa.hidden = true;
+  desenhaChips(); desenhaGrid(); campo.focus();
+}
+campo.addEventListener("input", () => {
+  busca = campo.value; limpa.hidden = !busca;
+  desenhaChips(); desenhaGrid();
+});
+campo.addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); campo.blur(); }
+  if (e.key === "Escape" && busca) limpaBusca();
+});
+limpa.addEventListener("click", limpaBusca);
+grid.addEventListener("click", e => {
+  const b = e.target.closest("button[data-acao]");
+  if (!b) return;
+  if (b.dataset.acao === "limpar") limpaBusca();
+  if (b.dataset.acao === "todos") {
+    filtro = "todos";
+    try { localStorage.setItem("garimpei-filtro", filtro); } catch (e) {}
+    desenhaChips(); desenhaGrid();
+  }
+});
+for (const a of document.querySelectorAll(".js-busca")) a.addEventListener("click", e => {
+  if (buscaBox.hidden) return;
+  e.preventDefault();
+  const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  buscaBox.scrollIntoView({ behavior: calmo ? "auto" : "smooth", block: "center" });
+  campo.focus({ preventScroll: true });
 });
 
 for (const a of document.querySelectorAll(".js-ig")) a.href = SITE.instagram;
@@ -382,7 +470,8 @@ async function carregaPlanilha() {
         precoAntes: formataPreco(pega(l, "precoantes")),
         loja: pega(l, "loja"),
         link: pega(l, "link"),
-        imagem: pega(l, "imagem")
+        imagem: pega(l, "imagem"),
+        codigo: pega(l, "codigo")
       }))
       .reverse();
   } catch (e) {
