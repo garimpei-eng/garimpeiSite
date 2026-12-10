@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Garimpeiro · opções</title>
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;color:#3b2a1e;background:#fbf5e6;margin:0}
+  header{background:#2b62c4;color:#fbf5e6;padding:18px max(5vw,18px);font-weight:800;letter-spacing:.04em;font-size:20px}
+  main{max-width:760px;margin:0 auto;padding:18px}
+  fieldset{border:0;background:#fff;border-radius:16px;padding:16px 18px;margin:0 0 16px}
+  legend{font-weight:800;font-size:17px;padding:0;margin-bottom:6px;float:left;width:100%}
+  label{display:block;margin:12px 0 0;font-weight:600;clear:both}
+  small{display:block;font-weight:400;opacity:.7}
+  input[type=text],input[type=password],input[type=number],textarea,select{width:100%;box-sizing:border-box;padding:9px 11px;border:1.5px solid #c9bba4;border-radius:10px;font:inherit;background:#fffdf8}
+  textarea{min-height:56px}
+  .marca{display:flex;gap:8px;align-items:center;font-weight:600}
+  .marca input{width:18px;height:18px}
+  .acoes{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;background:#fbf5e6;padding:12px 0}
+  button{padding:11px 20px;border:0;border-radius:999px;font-weight:800;font-size:15px;cursor:pointer;background:#f5c518;color:#3b2a1e}
+  button.sec{background:#fff;border:1.5px solid #3b2a1e}
+  #msg{align-self:center}
+</style>
+</head>
+<body>
+<header>GARIMPEIRO · opções</header>
+<main>
+  <fieldset>
+    <legend>Planilha</legend>
+    <label>URL da ponte (termina em /exec)<input type="text" data-k="planilha.url" placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label>Senha da ponte (GARIMPEI_TOKEN)<input type="password" data-k="planilha.token"></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>IA</legend>
+    <label>Provedor
+      <select data-k="ia.provedor"><option value="gemini">Google Gemini (tem plano grátis)</option><option value="anthropic">Anthropic (Claude Haiku, pago)</option></select>
+    </label>
+    <label>Chave da API<input type="password" data-k="ia.chave"><small>Gemini: aistudio.google.com → Get API key. Fica só neste Chrome.</small></label>
+    <label>Modelo<input type="text" data-k="ia.modelo"><small>Gemini: gemini-flash-lite-latest · Anthropic: claude-haiku-5-5</small></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Rodadas</legend>
+    <label class="marca"><input type="checkbox" data-k="ligado"> Garimpo automático ligado</label>
+    <label>Horários (separados por vírgula)<input type="text" data-k="horarios" data-tipo="lista"></label>
+    <label>Achados por rodada<input type="number" min="1" max="15" data-k="porRodada"></label>
+    <label class="marca"><input type="checkbox" data-k="publicarDireto"> Publicar direto no site (Mostrar = "sim")</label>
+    <label>Natal até (mm-dd)<input type="text" data-k="natalAte"><small>De 15/11 até esse dia, metade dos achados é de Natal. Deixe vazio pra desligar.</small></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Lojas</legend>
+    <label class="marca"><input type="checkbox" data-k="lojas.ml"> Mercado Livre</label>
+    <label class="marca"><input type="checkbox" data-k="lojas.shopee"> Shopee</label>
+    <label class="marca"><input type="checkbox" data-k="lojas.shein"> Shein</label>
+    <label>Abas da Shein<input type="text" data-k="sheinAbas"></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Filtros</legend>
+    <label>Nota mínima<input type="number" step="0.1" data-k="filtros.notaMin"></label>
+    <label>Vendas mínimas<input type="number" data-k="filtros.vendasMin"><small>Quando a loja não mostra a nota, o mínimo vira 1.000.</small></label>
+    <label>Preço mínimo (R$)<input type="number" data-k="filtros.precoMin"></label>
+    <label>Preço máximo (R$)<input type="number" data-k="filtros.precoMax"></label>
+    <label>Palavras que tiram o produto<textarea data-k="filtros.proibidas"></textarea></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Buscas</legend>
+    <label>Casa<textarea data-k="buscas.casa"></textarea></label>
+    <label>Tech<textarea data-k="buscas.tech"></textarea></label>
+    <label>Beleza<textarea data-k="buscas.beleza"></textarea></label>
+    <label>Natal<textarea data-k="buscas.natal"></textarea></label>
+    <label>Buscas sorteadas por categoria em cada rodada<input type="number" min="1" max="5" data-k="buscasPorRodada"></label>
+  </fieldset>
+
+  <div class="acoes">
+    <button id="salvar">Salvar</button>
+    <button id="testar" class="sec">Testar planilha e IA</button>
+    <span id="msg"></span>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="opcoes.js"></script>
+</body>
+</html>

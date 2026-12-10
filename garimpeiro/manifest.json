@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Garimpeiro do Garimpei",
+  "version": "1.0.0",
+  "description": "Garimpa achados nas centrais de afiliado (Mercado Livre, Shopee e Shein) e grava na planilha do Garimpei.",
+  "icons": { "48": "icone48.png", "128": "icone128.png" },
+  "action": { "default_popup": "popup.html", "default_icon": { "48": "icone48.png" } },
+  "options_page": "opcoes.html",
+  "background": { "service_worker": "background.js" },
+  "permissions": ["alarms", "storage", "tabs", "scripting", "notifications"],
+  "host_permissions": [
+    "https://www.mercadolivre.com.br/*",
+    "https://m.shein.com/*",
+    "https://affiliate.shopee.com.br/*",
+    "https://script.google.com/*",
+    "https://script.googleusercontent.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.anthropic.com/*"
+  ]
+}

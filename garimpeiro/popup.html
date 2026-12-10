@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<style>
+  body{font:14px/1.45 system-ui,sans-serif;width:340px;margin:0;color:#3b2a1e;background:#fbf5e6}
+  header{background:#2b62c4;color:#fbf5e6;padding:12px 14px;font-weight:800;letter-spacing:.04em}
+  main{padding:12px 14px}
+  button{width:100%;padding:11px;border:0;border-radius:999px;background:#f5c518;color:#3b2a1e;font-weight:800;font-size:15px;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  .linha{margin:10px 0 0}
+  .rot{font-size:12px;text-transform:uppercase;letter-spacing:.06em;opacity:.7;margin:12px 0 4px}
+  pre{white-space:pre-wrap;font:12.5px/1.45 system-ui,sans-serif;margin:0;background:#fff;border-radius:10px;padding:10px}
+  a{color:#2b62c4}
+</style>
+</head>
+<body>
+<header>GARIMPEIRO</header>
+<main>
+  <button id="ir">Garimpar agora</button>
+  <div class="rot">Agora</div>
+  <pre id="agora">Parado.</pre>
+  <div class="rot">Última rodada</div>
+  <pre id="ultima">Nenhuma ainda.</pre>
+  <p class="linha"><a href="opcoes.html" target="_blank">Opções e horários</a></p>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>

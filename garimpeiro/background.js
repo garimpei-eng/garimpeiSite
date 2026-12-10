@@ -1,0 +1,300 @@
+/* Garimpeiro — o motor. Roda no fundo do Chrome e faz as rodadas de garimpo. */
+importScripts('config.js', 'logica.js');
+
+const espera = ms => new Promise(r => setTimeout(r, ms));
+let rodando = false;
+
+/* ---------------- agenda ---------------- */
+
+function proximo(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() <= Date.now() + 30000) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+async function reagendar() {
+  const cfg = await lerConfig();
+  await chrome.alarms.clearAll();
+  if (!cfg.ligado) return;
+  for (const h of cfg.horarios) {
+    if (/^\d{1,2}:\d{2}$/.test(h)) chrome.alarms.create('garimpo ' + h, { when: proximo(h), periodInMinutes: 1440 });
+  }
+}
+
+chrome.runtime.onInstalled.addListener(reagendar);
+chrome.runtime.onStartup.addListener(reagendar);
+chrome.storage.onChanged.addListener(m => { if (m.config) reagendar(); });
+
+chrome.alarms.onAlarm.addListener(async a => {
+  if (!a.name.startsWith('garimpo ')) return;
+  // se o PC estava dormindo e o alarme chegou mais de 3h atrasado, pula
+  if (Date.now() - a.scheduledTime > 3 * 3600e3) return;
+  rodada('agenda ' + a.name.slice(8));
+});
+
+chrome.runtime.onMessage.addListener((msg, _s, responder) => {
+  if (msg === 'garimpar') { rodada('manual'); responder({ ok: true }); }
+  if (msg === 'status') { chrome.storage.local.get(['ultima', 'andamento']).then(responder); return true; }
+  if (msg === 'testar') { testar().then(responder); return true; }
+});
+
+/* ---------------- planilha ---------------- */
+
+async function lerPlanilha(cfg) {
+  const u = new URL(cfg.planilha.url);
+  u.searchParams.set('token', cfg.planilha.token);
+  const r = await fetch(u.toString(), { redirect: 'follow' });
+  const j = await r.json().catch(() => null);
+  if (!j || !j.ok) throw new Error('Planilha: ' + ((j && j.erro) || 'não respondeu (confira a URL da ponte)'));
+  return j.achados;
+}
+
+async function gravarPlanilha(cfg, achados, log) {
+  const r = await fetch(cfg.planilha.url, {
+    method: 'POST', redirect: 'follow',
+    headers: { 'content-type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ token: cfg.planilha.token, achados, log })
+  });
+  const j = await r.json().catch(() => null);
+  if (!j || !j.ok) throw new Error('Planilha (gravar): ' + ((j && j.erro) || 'falhou'));
+  return j.gravados;
+}
+
+/* ---------------- abas e páginas ---------------- */
+
+function esperaCarregar(tabId, ms = 40000) {
+  return new Promise(resolve => {
+    const fim = setTimeout(() => { chrome.tabs.onUpdated.removeListener(ouvir); resolve(false); }, ms);
+    function ouvir(id, info) {
+      if (id === tabId && info.status === 'complete') {
+        clearTimeout(fim); chrome.tabs.onUpdated.removeListener(ouvir); resolve(true);
+      }
+    }
+    chrome.tabs.onUpdated.addListener(ouvir);
+  });
+}
+
+async function abrir(tabId, url) {
+  const carregou = esperaCarregar(tabId);
+  await chrome.tabs.update(tabId, { url });
+  await carregou;
+  await espera(3500);
+}
+
+async function pagina(tabId, metodo, ...args) {
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', files: ['lojas.js'] });
+      const [res] = await chrome.scripting.executeScript({
+        target: { tabId }, world: 'MAIN',
+        func: (m, a) => window.__garimpei[m](...a),
+        args: [metodo, args]
+      });
+      return res ? res.result : undefined;
+    } catch (e) {
+      // a página pode ter recarregado no meio (busca da Shein, por exemplo)
+      await espera(3000);
+    }
+  }
+  return undefined;
+}
+
+function sorteia(lista, n) {
+  const c = lista.slice();
+  for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+  return c.slice(0, n);
+}
+
+/* ---------------- rodada ---------------- */
+
+async function andamento(texto) {
+  await chrome.storage.local.set({ andamento: { texto, quando: Date.now() } });
+}
+
+async function coletarLoja(tabId, loja, cfg, natal) {
+  const problemas = [];
+  const achados = new Map();
+  const guarda = (lista, onde) => {
+    for (const p of lista || []) {
+      const k = loja + '|' + p.chave;
+      if (!achados.has(k)) achados.set(k, { ...p, lojaKey: loja, onde, busca: onde.valor || '' });
+    }
+  };
+
+  await abrir(tabId, URLS[loja]);
+  const st = await pagina(tabId, 'esperarCards', loja, 25000);
+  if (!st || st.estado !== 'ok' || !st.cards) {
+    const motivo = !st ? 'a página não respondeu'
+      : st.estado === 'login' ? 'pediu login (entre na central pelo Chrome)'
+      : st.estado === 'bloqueio' ? 'mostrou verificação de segurança'
+      : st.textoTela < 50 ? 'a página abriu em branco' : 'não achei produtos na tela';
+    return { candidatos: [], problemas: [NOME_LOJA[loja] + ': ' + motivo] };
+  }
+  guarda(await pagina(tabId, 'coletar', loja), { tipo: 'inicio' });
+
+  const termos = [];
+  for (const cat of ['casa', 'tech', 'beleza']) termos.push(...sorteia(listaDeTexto(cfg.buscas[cat]), cfg.buscasPorRodada));
+  if (natal) termos.push(...sorteia(listaDeTexto(cfg.buscas.natal), cfg.buscasPorRodada + 1));
+
+  if (loja === 'shein') {
+    for (const nome of listaDeTexto(cfg.sheinAbas)) {
+      await andamento(`Shein: aba ${nome}`);
+      if (await pagina(tabId, 'aba', loja, nome)) guarda(await pagina(tabId, 'coletar', loja), { tipo: 'aba', valor: nome });
+    }
+    // na Shein a busca troca de página; poucas buscas, só de Natal
+    for (const t of natal ? sorteia(listaDeTexto(cfg.buscas.natal), 2) : []) {
+      await andamento(`Shein: buscando "${t}"`);
+      await abrir(tabId, URLS.shein);
+      await pagina(tabId, 'esperarCards', loja, 15000);
+      await pagina(tabId, 'buscar', loja, t);
+      await espera(2500);
+      guarda(await pagina(tabId, 'coletar', loja), { tipo: 'busca', valor: t });
+    }
+  } else {
+    for (const t of termos) {
+      await andamento(`${NOME_LOJA[loja]}: buscando "${t}"`);
+      const ok = await pagina(tabId, 'buscar', loja, t);
+      if (ok === false) { problemas.push(NOME_LOJA[loja] + ': campo de busca não encontrado'); break; }
+      guarda(await pagina(tabId, 'coletar', loja), { tipo: 'busca', valor: t });
+    }
+  }
+  return { candidatos: [...achados.values()], problemas };
+}
+
+async function voltarAoCard(tabId, p) {
+  const loja = p.lojaKey;
+  if (p.onde.tipo === 'busca' && loja !== 'shein') {
+    await pagina(tabId, 'buscar', loja, p.onde.valor);
+    return;
+  }
+  await abrir(tabId, URLS[loja]);
+  await pagina(tabId, 'esperarCards', loja, 20000);
+  if (p.onde.tipo === 'aba') await pagina(tabId, 'aba', loja, p.onde.valor);
+  if (p.onde.tipo === 'busca') { await pagina(tabId, 'buscar', loja, p.onde.valor); await espera(2500); }
+}
+
+async function rodada(origem) {
+  if (rodando) return;
+  rodando = true;
+  const vivo = setInterval(() => chrome.runtime.getPlatformInfo(), 20000); // mantém o motor acordado
+  const inicio = Date.now();
+  const log = { origem, inicio, novos: [], problemas: [], erro: null };
+  let janela = null;
+
+  try {
+    const cfg = await lerConfig();
+    if (!cfg.planilha.url || !cfg.planilha.token) throw new Error('Falta configurar a ponte da planilha nas opções.');
+    if (!cfg.ia.chave) throw new Error('Falta a chave da IA nas opções.');
+    const natal = ehEpocaDeNatal(cfg);
+
+    await andamento('Lendo a planilha');
+    const planilha = await lerPlanilha(cfg);
+    const jaTem = criaVerificadorPlanilha(planilha);
+    const noAr = planilha.filter(a => String(a.Mostrar).toLowerCase() === 'sim').map(a => a.Nome);
+
+    janela = await chrome.windows.create({ url: 'about:blank', focused: false, state: 'normal', width: 1280, height: 900 });
+    const tabId = janela.tabs[0].id;
+
+    let todos = [];
+    for (const loja of ['ml', 'shopee', 'shein']) {
+      if (!cfg.lojas[loja]) continue;
+      await andamento(`${NOME_LOJA[loja]}: abrindo a central`);
+      try {
+        const r = await coletarLoja(tabId, loja, cfg, natal);
+        todos.push(...r.candidatos);
+        log.problemas.push(...r.problemas);
+      } catch (e) {
+        log.problemas.push(NOME_LOJA[loja] + ': ' + e.message);
+      }
+    }
+    log.vistos = todos.length;
+
+    const motivos = {};
+    const bons = todos.filter(p => {
+      const r = passaNoFiltro(p, cfg, jaTem);
+      if (!r.ok) motivos[r.motivo] = (motivos[r.motivo] || 0) + 1;
+      return r.ok;
+    });
+    log.filtrados = bons.length;
+    log.motivos = motivos;
+    if (!bons.length) throw new Error('Nenhum produto passou nos filtros.');
+
+    // até 15 por loja, os mais fortes, pra IA decidir
+    const porLoja = {};
+    for (const p of bons.sort((a, b) => pontua(b) - pontua(a))) {
+      porLoja[p.lojaKey] = porLoja[p.lojaKey] || [];
+      if (porLoja[p.lojaKey].length < 15) porLoja[p.lojaKey].push(p);
+    }
+    const candidatos = Object.values(porLoja).flat();
+
+    await andamento('A IA está escolhendo os achados');
+    const reserva = cfg.porRodada + 4;
+    const resposta = await perguntaIA(cfg, montaPedidoIA(candidatos, noAr, reserva, natal));
+    const escolhas = validaEscolhas(resposta, candidatos, reserva);
+    if (!escolhas.length) throw new Error('A IA não escolheu nenhum produto.');
+
+    // gera os links na ordem da IA; as reservas só entram se algum link falhar
+    const prontos = [];
+    let ondeAtual = '';
+    for (const e of escolhas) {
+      if (prontos.length >= cfg.porRodada) break;
+      const p = e.produto;
+      await andamento(`Gerando link: ${e.nome}`);
+      const onde = p.lojaKey + JSON.stringify(p.onde);
+      if (onde !== ondeAtual) { await voltarAoCard(tabId, p); ondeAtual = onde; }
+      const r = await pagina(tabId, 'link', p.lojaKey, p.chave);
+      if (r && r.link) { p.link = r.link; prontos.push(e); }
+      else { log.problemas.push(`${p.loja}: sem link pra "${e.nome}" (${(r && r.erro) || 'sem resposta'})`); ondeAtual = ''; }
+    }
+    if (!prontos.length) throw new Error('Não consegui gerar nenhum link de afiliado.');
+
+    const linhas = prontos.map(e => linhaDaPlanilha(e, cfg));
+    log.novos = linhas.map(l => `${l.Nome} · ${l['Preço']} · ${l.Loja}`);
+    const resumo = resumir(log);
+    await andamento('Gravando na planilha');
+    log.gravados = await gravarPlanilha(cfg, linhas, resumo);
+  } catch (e) {
+    log.erro = e.message;
+    try { const cfg = await lerConfig(); if (cfg.planilha.url) await gravarPlanilha(cfg, [], resumir(log)); } catch (_) { /* sem log */ }
+  } finally {
+    if (janela) chrome.windows.remove(janela.id).catch(() => {});
+    clearInterval(vivo);
+    rodando = false;
+    log.fim = Date.now();
+    await chrome.storage.local.set({ ultima: log, andamento: null });
+    avisar(log);
+  }
+}
+
+function resumir(log) {
+  const l = [];
+  l.push(log.erro ? 'Rodada com erro: ' + log.erro : `Rodada ok: ${log.novos.length} achado(s) novo(s).`);
+  if (log.vistos !== undefined) l.push(`Produtos vistos: ${log.vistos}. Passaram nos filtros: ${log.filtrados || 0}.`);
+  if (log.novos.length) l.push('Novos: ' + log.novos.join(' | '));
+  if (log.problemas.length) l.push('Avisos: ' + log.problemas.join(' | '));
+  return l.join('\n');
+}
+
+function avisar(log) {
+  chrome.notifications.create({
+    type: 'basic', iconUrl: 'icone128.png',
+    title: log.erro ? 'Garimpo com problema' : `Garimpo: ${log.novos.length} achado(s) novo(s)`,
+    message: (log.erro || log.novos.slice(0, 3).join('\n') || 'Nada novo nesta rodada.').slice(0, 250),
+    priority: log.erro ? 2 : 0
+  });
+}
+
+/* ---------------- teste de configuração ---------------- */
+
+async function testar() {
+  const cfg = await lerConfig();
+  const r = {};
+  try { const a = await lerPlanilha(cfg); r.planilha = `ok, ${a.length} linhas`; } catch (e) { r.planilha = e.message; }
+  try {
+    const j = await perguntaIA(cfg, 'Responda só com JSON: {"ok":true}');
+    r.ia = j && j.ok ? 'ok' : 'respondeu, mas estranho';
+  } catch (e) { r.ia = e.message; }
+  return r;
+}
