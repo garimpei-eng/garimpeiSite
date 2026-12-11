@@ -141,9 +141,9 @@
       await ritmo();
       return true;
     },
-    async link(chave) {
+    async link(chave, nome) {
       ligaCaptura();
-      const card = ml.cards().find(c => { const r = ml.ler(c); return r && r.chave === chave; });
+      const card = await acharCard('ml', chave, nome);
       if (!card) return { erro: 'card não encontrado' };
       card.scrollIntoView({ block: 'center' });
       await espera(500);
@@ -215,9 +215,9 @@
       await rolaPraCarregar(2);
       return true;
     },
-    async link(chave) {
+    async link(chave, nome) {
       ligaCaptura();
-      const card = shein.cards().find(c => { const r = shein.ler(c); return r && r.chave === chave; });
+      const card = await acharCard('shein', chave, nome);
       if (!card) return { erro: 'card não encontrado' };
       card.scrollIntoView({ block: 'center' });
       await espera(500);
@@ -275,9 +275,9 @@
       await ritmo();
       return true;
     },
-    async link(chave) {
+    async link(chave, nome) {
       ligaCaptura();
-      const card = shopee.cards().find(c => { const r = shopee.ler(c); return r && r.chave === chave; });
+      const card = await acharCard('shopee', chave, nome);
       if (!card) return { erro: 'card não encontrado' };
       card.scrollIntoView({ block: 'center' });
       await espera(500);
@@ -299,6 +299,64 @@
 
   const LOJAS = { ml, shein, shopee };
 
+  const parecido = (a, b) => {
+    const n = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const A = new Set(n(a).split(' ').filter(w => w.length > 2)), B = new Set(n(b).split(' ').filter(w => w.length > 2));
+    if (!A.size || !B.size) return 0;
+    let c = 0; A.forEach(w => { if (B.has(w)) c++; });
+    return c / Math.min(A.size, B.size);
+  };
+
+  /** Procura o card rolando a página: as centrais só montam o card quando ele aparece na tela. */
+  async function acharCard(loja, chave, nome) {
+    const L = LOJAS[loja];
+    const procura = () => {
+      let melhor = null, nota = 0;
+      for (const c of L.cards()) {
+        let r = null; try { r = L.ler(c); } catch (e) { /* card vazio */ }
+        if (!r) continue;
+        if (r.chave === chave) return c;
+        const p = nome ? parecido(nome, r.nome) : 0;
+        if (p > nota) { nota = p; melhor = c; }
+      }
+      return nota >= 0.85 ? melhor : null;
+    };
+    window.scrollTo(0, 0);
+    await espera(700);
+    for (let i = 0; i < 25; i++) {
+      const c = procura();
+      if (c) return c;
+      const antes = window.scrollY;
+      window.scrollBy(0, window.innerHeight * 0.7);
+      await espera(800);
+      if (window.scrollY === antes && i > 2) { await espera(1500); if (window.scrollY === antes && !procura()) break; }
+    }
+    return procura();
+  }
+
+  /** Lê os cards enquanto rola, juntando todos (os de baixo só aparecem rolando). */
+  async function coletarRolando(loja, passos = 30) {
+    const L = LOJAS[loja], vistos = new Map();
+    const junta = () => {
+      for (const c of L.cards()) {
+        let r = null; try { r = L.ler(c); } catch (e) { /* vazio */ }
+        if (r && r.nome && r.preco && !vistos.has(r.chave)) vistos.set(r.chave, r);
+      }
+    };
+    window.scrollTo(0, 0);
+    await espera(600);
+    for (let i = 0; i < passos; i++) {
+      junta();
+      const antes = window.scrollY;
+      window.scrollBy(0, window.innerHeight * 0.8);
+      await espera(900);
+      if (window.scrollY === antes) { junta(); break; }
+    }
+    junta();
+    window.scrollTo(0, 0);
+    return [...vistos.values()];
+  }
+
   window.__garimpei = {
     estado,
     async esperarCards(loja, ms = 20000) {
@@ -306,13 +364,10 @@
       if (n) await rolaPraCarregar(2);
       return { estado: estado(), cards: n || 0, textoTela: ((document.body && document.body.innerText) || '').length };
     },
-    coletar(loja) {
-      return LOJAS[loja].cards().map(c => { try { return LOJAS[loja].ler(c); } catch (e) { return null; } })
-        .filter(p => p && p.nome && p.preco);
-    },
+    coletar: (loja) => coletarRolando(loja),
     buscar: (loja, termo) => LOJAS[loja].buscar(termo),
     aba: (loja, nome) => (LOJAS[loja].aba ? LOJAS[loja].aba(nome) : false),
-    link: (loja, chave) => LOJAS[loja].link(chave),
+    link: (loja, chave, nome) => LOJAS[loja].link(chave, nome),
     _teste: { preco, vendas }
   };
 })();

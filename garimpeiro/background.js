@@ -259,7 +259,14 @@ async function rodada(origem) {
       await andamento(`Gerando link: ${e.nome}`);
       const onde = p.lojaKey + JSON.stringify(p.onde);
       if (onde !== ondeAtual) { await voltarAoCard(tabId, p); ondeAtual = onde; }
-      const r = await pagina(tabId, 'link', p.lojaKey, p.chave);
+      let r = await pagina(tabId, 'link', p.lojaKey, p.chave, p.nome);
+      if (!(r && r.link) && r && /card não encontrado/.test(r.erro || '')) {
+        // plano B: busca o próprio produto pelo nome e tenta de novo
+        await andamento(`Procurando de novo: ${e.nome}`);
+        await voltarAoCard(tabId, { ...p, onde: { tipo: 'busca', valor: p.nome.split(' ').slice(0, 7).join(' ') } });
+        r = await pagina(tabId, 'link', p.lojaKey, p.chave, p.nome);
+        ondeAtual = '';
+      }
       if (r && r.link) { p.link = r.link; prontos.push(e); }
       else { log.problemas.push(`${p.loja}: sem link pra "${e.nome}" (${(r && r.erro) || 'sem resposta'})`); ondeAtual = ''; }
     }
