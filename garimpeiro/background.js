@@ -42,12 +42,27 @@ chrome.runtime.onMessage.addListener((msg, _s, responder) => {
 
 /* ---------------- planilha ---------------- */
 
+/** Lê a resposta da ponte e, se não vier JSON, explica o motivo provável. */
+async function respostaDaPonte(r) {
+  const texto = await r.text().catch(() => '');
+  try { return JSON.parse(texto); } catch (e) { /* não é JSON */ }
+  const t = texto.toLowerCase();
+  if (/accounts\.google\.com|servicelogin/.test(r.url + t) || /fazer login|sign in/.test(t))
+    return { ok: false, erro: 'a ponte pediu login do Google. Na implantação, "Quem pode acessar" precisa ser "Qualquer pessoa", e a URL precisa terminar em /exec (não /dev).' };
+  if (/script function not found|função de script não encontrada|doget|dopost/.test(t))
+    return { ok: false, erro: 'a implantação não tem a ponte. Em Implantar → Gerenciar implantações → lápis → Versão: "Nova versão" → Implantar.' };
+  if (r.status === 404)
+    return { ok: false, erro: 'URL não encontrada (404). Copie de novo a URL do App da Web em Implantar → Gerenciar implantações.' };
+  const titulo = (texto.match(/<title>([^<]*)/i) || [])[1] || texto.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return { ok: false, erro: `resposta inesperada (HTTP ${r.status}): ${titulo || 'vazia'}` };
+}
+
 async function lerPlanilha(cfg) {
   const u = new URL(cfg.planilha.url);
   u.searchParams.set('token', cfg.planilha.token);
   const r = await fetch(u.toString(), { redirect: 'follow' });
-  const j = await r.json().catch(() => null);
-  if (!j || !j.ok) throw new Error('Planilha: ' + ((j && j.erro) || 'não respondeu (confira a URL da ponte)'));
+  const j = await respostaDaPonte(r);
+  if (!j.ok) throw new Error('Planilha: ' + j.erro);
   return j.achados;
 }
 
@@ -57,8 +72,8 @@ async function gravarPlanilha(cfg, achados, log) {
     headers: { 'content-type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ token: cfg.planilha.token, achados, log })
   });
-  const j = await r.json().catch(() => null);
-  if (!j || !j.ok) throw new Error('Planilha (gravar): ' + ((j && j.erro) || 'falhou'));
+  const j = await respostaDaPonte(r);
+  if (!j.ok) throw new Error('Planilha (gravar): ' + j.erro);
   return j.gravados;
 }
 
