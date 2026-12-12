@@ -63,14 +63,39 @@ function pontua(p) {
   return v + n + desc + Math.min(com, 25) / 10;
 }
 
+/** Endereço da foto sem protocolo, tamanho e formato: a mesma foto em qualquer rodada. */
+function chaveImagem(u) {
+  let s = String(u || '').trim().toLowerCase();
+  if (!s || s.startsWith('data:')) return '';
+  s = s.replace(/^https?:\/\//, '').replace(/^\/\//, '').split(/[?#]/)[0];
+  s = s.replace(/(_thumbnail)?_\d+x\d*(?=\.|$)/, '').replace(/\.(webp|jpe?g|png|gif|avif)$/, '');
+  return s.length > 15 ? s : '';
+}
+
+/** Tudo que identifica um produto: código da loja, foto e link. */
+function chavesDoProduto(p) {
+  const ks = [];
+  const id = String(p.id || p.ID || '').replace(/^'/, '').trim();
+  if (id) ks.push('id:' + id.toUpperCase());
+  const img = chaveImagem(p.imagem || p.Imagem);
+  if (img) ks.push('img:' + img);
+  const link = String(p.link || p.Link || '').trim();
+  if (link) ks.push('link:' + link);
+  return ks;
+}
+
+/**
+ * Diz se o produto já está na planilha. Antes comparava só o nome, mas o nome da
+ * planilha é o que a IA reescreveu (curto) e o da loja é o título longo: nunca
+ * batia. Na Shein também não havia código. Agora compara código, foto e link.
+ */
 function criaVerificadorPlanilha(achados) {
-  const links = new Set(), nomes = new Set(), ids = new Set();
+  const vistas = new Set(), nomes = new Set();
   for (const a of achados || []) {
-    if (a.Link) links.add(String(a.Link).trim());
+    chavesDoProduto(a).forEach(k => vistas.add(k));
     if (a.Nome) nomes.add(normaliza(a.Nome).slice(0, 40));
-    if (a.ID) ids.add(String(a.ID).replace(/^'/, '').trim());
   }
-  return p => (p.id && ids.has(String(p.id))) || nomes.has(normaliza(p.nome).slice(0, 40));
+  return p => chavesDoProduto(p).some(k => vistas.has(k)) || nomes.has(normaliza(p.nome).slice(0, 40));
 }
 
 /* ---------------- IA ---------------- */
@@ -154,7 +179,13 @@ function validaEscolhas(resposta, candidatos, quantos) {
   const vistos = new Set();
   const limpa = s => String(s || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
   return ((resposta && resposta.escolhidos) || [])
-    .filter(e => Number.isInteger(e.n) && candidatos[e.n] && !vistos.has(e.n) && vistos.add(e.n))
+    .filter(e => {
+      if (!Number.isInteger(e.n) || !candidatos[e.n]) return false;
+      const ks = ['n:' + e.n, ...chavesDoProduto(candidatos[e.n])];
+      if (ks.some(k => vistos.has(k))) return false;
+      ks.forEach(k => vistos.add(k));
+      return true;
+    })
     .map(e => ({
       produto: candidatos[e.n],
       categoria: ['casa', 'tech', 'beleza'].includes(String(e.categoria).toLowerCase()) ? String(e.categoria).toLowerCase() : 'casa',
@@ -188,5 +219,5 @@ function linhaDaPlanilha(e, cfg) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { normaliza, listaDeTexto, formataPreco, formataVendas, hojeBR, ehEpocaDeNatal, passaNoFiltro, pontua, criaVerificadorPlanilha, montaPedidoIA, extraiJSON, validaEscolhas, linhaDaPlanilha };
+  module.exports = { normaliza, listaDeTexto, formataPreco, formataVendas, hojeBR, ehEpocaDeNatal, passaNoFiltro, pontua, criaVerificadorPlanilha, chaveImagem, chavesDoProduto, montaPedidoIA, extraiJSON, validaEscolhas, linhaDaPlanilha };
 }

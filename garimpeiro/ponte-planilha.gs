@@ -30,6 +30,26 @@ function ponteResposta_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
+function ponteChaveImagem_(u) {
+  let s = String(u || '').trim().toLowerCase();
+  if (!s || s.indexOf('data:') === 0) return '';
+  s = s.replace(/^https?:\/\//, '').replace(/^\/\//, '').split(/[?#]/)[0];
+  s = s.replace(/(_thumbnail)?_\d+x\d*(?=\.|$)/, '').replace(/\.(webp|jpe?g|png|gif|avif)$/, '');
+  return s.length > 15 ? s : '';
+}
+
+/** Código da loja, foto e link: o que identifica um achado. */
+function ponteChaves_(a) {
+  const ks = [];
+  const id = String(a.ID || '').replace(/^'/, '').trim().toUpperCase();
+  if (id) ks.push('id:' + id);
+  const img = ponteChaveImagem_(a.Imagem);
+  if (img) ks.push('img:' + img);
+  const link = String(a.Link || '').trim();
+  if (link) ks.push('link:' + link);
+  return ks;
+}
+
 function ponteAutorizado_(token) {
   const certo = ponteToken_();
   return certo.length >= 12 && token === certo;
@@ -70,12 +90,21 @@ function doPost(e) {
     if (novos.length) {
       const aba = ss.getSheetByName(PONTE_ABA);
       const cab = aba.getRange(1, 1, 1, aba.getLastColumn()).getDisplayValues()[0].map(String);
-      const existentes = new Set(
-        aba.getRange(1, 1, aba.getLastRow(), aba.getLastColumn()).getDisplayValues()
-          .map(l => String(l[cab.indexOf('Link')] || '').trim()).filter(Boolean)
-      );
+      // Recusa o que já existe pelo código, pela foto ou pelo link (o link da Shein e do
+      // Mercado Livre muda a cada clique, então só o link não bastava). Também recusa
+      // repetidos dentro do mesmo envio.
+      const existentes = new Set();
+      aba.getRange(1, 1, aba.getLastRow(), aba.getLastColumn()).getDisplayValues().slice(1)
+        .forEach(l => ponteChaves_({ ID: l[cab.indexOf('ID')], Imagem: l[cab.indexOf('Imagem')], Link: l[cab.indexOf('Link')] })
+          .forEach(k => existentes.add(k)));
       const linhas = novos
-        .filter(a => a && a.Nome && a.Link && !existentes.has(String(a.Link).trim()))
+        .filter(a => {
+          if (!a || !a.Nome || !a.Link) return false;
+          const ks = ponteChaves_(a);
+          if (ks.some(k => existentes.has(k))) return false;
+          ks.forEach(k => existentes.add(k));
+          return true;
+        })
         .map(a => cab.map(c => {
           const v = a[c] === undefined || a[c] === null ? '' : String(a[c]).slice(0, 500);
           // texto puro: evita que "+10mil" ou "=..." virem fórmula

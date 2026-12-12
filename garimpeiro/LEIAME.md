@@ -2,7 +2,7 @@
 
 Faz o garimpo do Garimpei sem o Claude. Em cada rodada (8h36, 12h36 e 18h36), ela:
 
-1. Lê os achados que já estão na planilha, pra não repetir.
+1. Lê os achados que já estão na planilha, pra não repetir (compara código do produto, foto e link).
 2. Abre uma janela do Chrome e passa pelas centrais de afiliado do Mercado Livre, da Shopee e da Shein, com o teu login. Lá ela lê os produtos recomendados e faz algumas buscas por casa, tech, beleza e, até 24/12, Natal.
 3. Tira o que não serve: preço fora da faixa, nota baixa, poucas vendas, oferta relâmpago, palavras proibidas e o que já está no ar.
 4. Manda os melhores pra IA, que escolhe os 8 achados e escreve o nome curto e a frase no tom do Garimpei.
@@ -45,7 +45,8 @@ Em [aistudio.google.com](https://aistudio.google.com), entre com a conta do Gari
 
 O resumo aparece no ícone, na notificação e na aba **Garimpo log** da planilha.
 
-- **"pediu login"**: entre na central daquela loja pelo Chrome.
+- **"pediu login"**: entre na central daquela loja pelo Chrome (marque "lembrar de mim"). A Shopee costuma deslogar sozinha de tempos em tempos.
+- **"repetido na rodada"** ou **"link repetido"**: não é erro. A extensão descartou um produto que já tinha aparecido, pra não duplicar no site.
 - **"a página abriu em branco"**: abra a central à mão. Se no teu Chrome ela também não abrir, desligue aquela loja nas opções.
 - **"campo de busca não encontrado"** ou **"sem link"**: a loja mudou o layout. Ajuste `lojas.js`.
 - **"Nenhum produto passou nos filtros"**: afrouxe os filtros ou troque as buscas nas opções.

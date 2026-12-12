@@ -91,6 +91,17 @@ function esperaCarregar(tabId, ms = 40000) {
   });
 }
 
+/** Em que endereço a aba está agora (a loja pode ter mandado pra tela de login). */
+async function enderecoDaAba(tabId) {
+  try { return new URL((await chrome.tabs.get(tabId)).url || 'about:blank'); } catch (e) { return null; }
+}
+
+/** A aba está na central da loja? (mesmo host do endereço da central) */
+async function estaNaLoja(tabId, loja) {
+  const u = await enderecoDaAba(tabId);
+  return !!u && u.host === new URL(URLS[loja]).host;
+}
+
 async function abrir(tabId, url) {
   const carregou = esperaCarregar(tabId);
   await chrome.tabs.update(tabId, { url });
@@ -139,6 +150,13 @@ async function coletarLoja(tabId, loja, cfg, natal) {
   };
 
   await abrir(tabId, URLS[loja]);
+  if (!(await estaNaLoja(tabId, loja))) {
+    const u = await enderecoDaAba(tabId);
+    const login = u && /login|signin|entrar|account/i.test(u.pathname + u.search);
+    return { candidatos: [], problemas: [NOME_LOJA[loja] + ': ' + (login
+      ? 'pediu login (entre na central de afiliados pelo Chrome e marque "lembrar de mim")'
+      : 'a central abriu outro endereço (' + (u ? u.host : '?') + ')')] };
+  }
   const st = await pagina(tabId, 'esperarCards', loja, 25000);
   if (!st || st.estado !== 'ok' || !st.cards) {
     const motivo = !st ? 'a página não respondeu'
@@ -180,7 +198,14 @@ async function coletarLoja(tabId, loja, cfg, natal) {
 
 async function voltarAoCard(tabId, p) {
   const loja = p.lojaKey;
+  // Antes, a busca era feita na aba do jeito que estava. Depois da coleta a aba fica na
+  // última loja (Shein), então a busca do Mercado Livre/Shopee rodava na página errada
+  // e o card nunca era encontrado. Agora volta pra central certa primeiro.
   if (p.onde.tipo === 'busca' && loja !== 'shein') {
+    if (!(await estaNaLoja(tabId, loja))) {
+      await abrir(tabId, URLS[loja]);
+      await pagina(tabId, 'esperarCards', loja, 20000);
+    }
     await pagina(tabId, 'buscar', loja, p.onde.valor);
     return;
   }
@@ -227,8 +252,15 @@ async function rodada(origem) {
     log.vistos = todos.length;
 
     const motivos = {};
+    const nestaRodada = new Set();
     const bons = todos.filter(p => {
       const r = passaNoFiltro(p, cfg, jaTem);
+      if (r.ok) {
+        // o mesmo produto pode aparecer nos recomendados e numa busca: fica só uma vez
+        const ks = chavesDoProduto(p);
+        if (ks.some(k => nestaRodada.has(k))) { motivos['repetido na rodada'] = (motivos['repetido na rodada'] || 0) + 1; return false; }
+        ks.forEach(k => nestaRodada.add(k));
+      }
       if (!r.ok) motivos[r.motivo] = (motivos[r.motivo] || 0) + 1;
       return r.ok;
     });
@@ -267,7 +299,10 @@ async function rodada(origem) {
         r = await pagina(tabId, 'link', p.lojaKey, p.chave, p.nome);
         ondeAtual = '';
       }
-      if (r && r.link) { p.link = r.link; prontos.push(e); }
+      if (r && r.link && prontos.some(x => x.produto.link === r.link)) {
+        log.problemas.push(`${p.loja}: link repetido pra "${e.nome}" (descartado)`);
+        ondeAtual = '';
+      } else if (r && r.link) { p.link = r.link; prontos.push(e); }
       else { log.problemas.push(`${p.loja}: sem link pra "${e.nome}" (${(r && r.erro) || 'sem resposta'})`); ondeAtual = ''; }
     }
     if (!prontos.length) throw new Error('Não consegui gerar nenhum link de afiliado.');

@@ -451,6 +451,23 @@ function categoria(v) {
   if (v.startsWith("bel")) return "beleza";
   return CATS[v] && v !== "todos" ? v : "casa";
 }
+/* Segurança extra: se a planilha tiver o mesmo achado duas vezes, mostra só o mais novo. */
+function chaveImagem(u) {
+  let s = String(u || "").trim().toLowerCase();
+  if (!s || s.startsWith("data:")) return "";
+  s = s.replace(/^https?:\/\//, "").replace(/^\/\//, "").split(/[?#]/)[0];
+  s = s.replace(/(_thumbnail)?_\d+x\d*(?=\.|$)/, "").replace(/\.(webp|jpe?g|png|gif|avif)$/, "");
+  return s.length > 15 ? s : "";
+}
+function repetido() {
+  const vistos = new Set();
+  return a => {
+    const ks = [chaveImagem(a.imagem) && "img:" + chaveImagem(a.imagem), a.link && "link:" + a.link.trim(), "nome:" + semAcento(a.nome)].filter(Boolean);
+    if (ks.some(k => vistos.has(k))) return false;
+    ks.forEach(k => vistos.add(k));
+    return true;
+  };
+}
 async function carregaPlanilha() {
   try {
     const r = await fetch(SITE.planilha, { cache: "no-store" });
@@ -473,7 +490,8 @@ async function carregaPlanilha() {
         imagem: pega(l, "imagem"),
         codigo: pega(l, "codigo")
       }))
-      .reverse();
+      .reverse()
+      .filter(repetido());
   } catch (e) {
     console.warn("Garimpei: não consegui ler a planilha.", e);
   }

@@ -112,7 +112,11 @@
       const a = card.querySelector('a.poly-component__title, .poly-component__title a, a[href*="/p/MLB"], a[href*="MLB"]');
       if (!a) return null;
       const href = a.href || '';
-      const id = (href.match(/MLB-?\d+/) || [''])[0].replace('-', '');
+      // o código vem só do caminho: no fim do endereço (pdp_filters) fica um código de CATEGORIA,
+      // igual pra vários produtos, que antes era confundido com o código do produto
+      let caminho = href;
+      try { caminho = new URL(href, location.href).pathname; } catch (e) { /* usa o href */ }
+      const id = (caminho.match(/MLBU?-?\d+/) || [''])[0].replace('-', '');
       const labels = [...card.querySelectorAll('.polylabel-label')].map(txt);
       const nota = parseFloat((labels.find(l => /^\d([.,]\d)?$/.test(l)) || '').replace(',', '.')) || null;
       const vend = labels.find(l => /vendid/i.test(l)) || txt([...card.querySelectorAll('span')].find(s => /vendid/i.test(s.textContent)));
@@ -122,7 +126,7 @@
       const antes = precoAria(card.querySelector('.andes-money-amount--previous'));
       const destaque = txt(card.querySelector('.poly-component__highlight'));
       return {
-        loja: 'Mercado Livre', chave: id || href.split('?')[0], id,
+        loja: 'Mercado Livre', chave: id || caminho.split('?')[0], id,
         nome: txt(a), preco: atual, precoAntes: antes && antes > (atual || 0) ? antes : null,
         nota, vendas: vendas(vend), comissao: (pill.match(/\d+(?:[.,]\d+)?\s*%/) || [''])[0].replace(/\s/g, ''),
         imagem: imagem(card.querySelector('img.poly-component__picture, img')),
@@ -181,8 +185,11 @@
       const desc = (t.match(/-\s*(\d{1,2})\s*%/) || [])[1];
       const antes = desc && valor ? Math.round(valor / (1 - desc / 100) * 100) / 100 : null;
       const nEstrelas = card.querySelectorAll('[class*="star"] svg, [class*="Star"] svg, [class*="star"] i').length;
+      // código fixo do produto (o mesmo em toda rodada), usado pra não repetir achado
+      const comId = card.matches('[data-id]') ? card : card.querySelector('[data-id]');
+      const id = ((comId && comId.getAttribute('data-id')) || '').replace(/\D/g, '');
       return {
-        loja: 'Shein', chave: nome.slice(0, 80), id: '',
+        loja: 'Shein', chave: id || nome.slice(0, 80), id,
         nome, preco: valor, precoAntes: antes,
         nota: null, estrelas: nEstrelas || null,
         avaliacoes: vendas((t.match(/\((\d[\d.,]*\+?(?:mil|k)?)\)/i) || [])[1]),
@@ -323,13 +330,18 @@
     };
     window.scrollTo(0, 0);
     await espera(700);
-    for (let i = 0; i < 25; i++) {
+    let parado = 0;
+    for (let i = 0; i < 80; i++) {
       const c = procura();
       if (c) return c;
-      const antes = window.scrollY;
+      const antes = window.scrollY, alturaAntes = document.documentElement.scrollHeight;
       window.scrollBy(0, window.innerHeight * 0.7);
       await espera(800);
-      if (window.scrollY === antes && i > 2) { await espera(1500); if (window.scrollY === antes && !procura()) break; }
+      if (window.scrollY === antes && document.documentElement.scrollHeight === alturaAntes) {
+        // chegou ao fim: espera a lista carregar mais; se nada mudar duas vezes, desiste
+        await espera(1500);
+        if (document.documentElement.scrollHeight === alturaAntes && ++parado >= 2) break;
+      } else parado = 0;
     }
     return procura();
   }
