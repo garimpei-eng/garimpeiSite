@@ -3,6 +3,25 @@ importScripts('config.js', 'logica.js');
 
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let rodando = false;
+const PRESA_MS = 12 * 60e3; // sem nenhum passo novo por 12 min = rodada travada
+
+/* Quando o motor (service worker) liga, nenhuma rodada está rodando: se ficou um
+   "Agora" guardado, é de uma rodada que foi interrompida (PC dormiu, Chrome fechou,
+   extensão recarregada). Antes ele ficava preso pra sempre e travava o botão. */
+async function limparRodadaPresa(motivo) {
+  const { andamento, janelaId, ultima } = await chrome.storage.local.get(['andamento', 'janelaId', 'ultima']);
+  if (janelaId) { try { await chrome.windows.remove(janelaId); } catch (e) { /* já fechada */ } }
+  if (andamento) {
+    const agora = Date.now();
+    await chrome.storage.local.set({
+      ultima: { origem: 'interrompida', inicio: andamento.quando || agora, fim: agora, novos: [], problemas: [],
+        erro: `${motivo} (parou em "${andamento.texto}"). Pode garimpar de novo.` },
+      andamento: null
+    });
+  }
+  await chrome.storage.local.remove('janelaId');
+}
+limparRodadaPresa('A rodada anterior foi interrompida antes de terminar');
 
 /* ---------------- agenda ---------------- */
 
@@ -35,8 +54,23 @@ chrome.alarms.onAlarm.addListener(async a => {
 });
 
 chrome.runtime.onMessage.addListener((msg, _s, responder) => {
-  if (msg === 'garimpar') { rodada('manual'); responder({ ok: true }); }
-  if (msg === 'status') { chrome.storage.local.get(['ultima', 'andamento']).then(responder); return true; }
+  if (msg === 'garimpar') {
+    (async () => {
+      const { andamento } = await chrome.storage.local.get('andamento');
+      // rodada travada sem avançar: destrava e começa de novo
+      if (rodando && andamento && Date.now() - andamento.quando > PRESA_MS) {
+        rodando = false;
+        await limparRodadaPresa('A rodada anterior travou');
+      }
+      rodada('manual');
+      responder({ ok: true });
+    })();
+    return true;
+  }
+  if (msg === 'status') {
+    chrome.storage.local.get(['ultima', 'andamento']).then(r => responder({ ...r, presaMs: PRESA_MS, rodando }));
+    return true;
+  }
   if (msg === 'testar') { testar().then(responder); return true; }
 });
 
@@ -113,11 +147,14 @@ async function pagina(tabId, metodo, ...args) {
   for (let tentativa = 0; tentativa < 3; tentativa++) {
     try {
       await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', files: ['lojas.js'] });
-      const [res] = await chrome.scripting.executeScript({
-        target: { tabId }, world: 'MAIN',
-        func: (m, a) => window.__garimpei[m](...a),
-        args: [metodo, args]
-      });
+      const [res] = await Promise.race([
+        chrome.scripting.executeScript({
+          target: { tabId }, world: 'MAIN',
+          func: (m, a) => window.__garimpei[m](...a),
+          args: [metodo, args]
+        }),
+        espera(150e3).then(() => { throw new Error('tempo esgotado'); })
+      ]);
       return res ? res.result : undefined;
     } catch (e) {
       // a página pode ter recarregado no meio (busca da Shein, por exemplo)
@@ -235,6 +272,7 @@ async function rodada(origem) {
     const noAr = planilha.filter(a => String(a.Mostrar).toLowerCase() === 'sim').map(a => a.Nome);
 
     janela = await chrome.windows.create({ url: 'about:blank', focused: false, state: 'normal', width: 1280, height: 900 });
+    await chrome.storage.local.set({ janelaId: janela.id });
     const tabId = janela.tabs[0].id;
 
     let todos = [];
@@ -317,6 +355,7 @@ async function rodada(origem) {
     try { const cfg = await lerConfig(); if (cfg.planilha.url) await gravarPlanilha(cfg, [], resumir(log)); } catch (_) { /* sem log */ }
   } finally {
     if (janela) chrome.windows.remove(janela.id).catch(() => {});
+    await chrome.storage.local.remove('janelaId');
     clearInterval(vivo);
     rodando = false;
     log.fim = Date.now();

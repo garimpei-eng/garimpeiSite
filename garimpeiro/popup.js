@@ -2,9 +2,15 @@ const $ = id => document.getElementById(id);
 const hora = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
 async function atualiza() {
-  const { ultima, andamento } = await chrome.runtime.sendMessage('status');
-  $('agora').textContent = andamento ? andamento.texto : 'Parado.';
-  $('ir').disabled = !!andamento;
+  const { ultima, andamento, presaMs } = await chrome.runtime.sendMessage('status');
+  const parado = andamento ? Date.now() - andamento.quando : 0;
+  const presa = andamento && parado > (presaMs || 12 * 60e3);
+  const min = Math.floor(parado / 60e3);
+  $('agora').textContent = !andamento ? 'Parado.'
+    : presa ? `Travou em "${andamento.texto}" há ${min} min. Clique abaixo pra destravar e garimpar de novo.`
+    : andamento.texto + (min >= 1 ? ` (há ${min} min)` : '');
+  $('ir').disabled = !!andamento && !presa;
+  $('ir').textContent = presa ? 'Destravar e garimpar' : 'Garimpar agora';
   if (ultima) {
     const l = [];
     l.push(`${hora(ultima.inicio)} (${ultima.origem})`);
