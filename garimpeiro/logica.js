@@ -98,6 +98,51 @@ function criaVerificadorPlanilha(achados) {
   return p => chavesDoProduto(p).some(k => vistas.has(k)) || nomes.has(normaliza(p.nome).slice(0, 40));
 }
 
+/* ---------------- comparação de preço entre lojas ---------------- */
+
+/** Quanto das palavras do nome curto aparecem no título da loja (0 a 1). */
+function pareceMesmoNome(curto, titulo) {
+  const pal = x => normaliza(x).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2 && !['com', 'para', 'sem', 'kit'].includes(w));
+  const A = [...new Set(pal(curto))], B = new Set(pal(titulo));
+  if (!A.length) return 0;
+  return A.filter(w => B.has(w) || [...B].some(b => b.length > 4 && (b.startsWith(w) || w.startsWith(b)))).length / A.length;
+}
+
+/**
+ * Das ofertas achadas nas outras lojas, separa as que podem ser o mesmo produto e
+ * custam menos (no mínimo 3% ou R$ 1 a menos). A IA confirma depois se é o mesmo.
+ */
+function candidatosMaisBaratos(escolha, ofertas, cfg, jaNaPlanilha, max = 8) {
+  const base = escolha.produto.preco;
+  return (ofertas || [])
+    .filter(o => o && o.preco && o.preco < base * 0.97 && base - o.preco >= 1)
+    .filter(o => passaNoFiltro(o, cfg, jaNaPlanilha).ok)
+    .map(o => ({ o, sim: Math.max(pareceMesmoNome(escolha.nome, o.nome), pareceMesmoNome(escolha.produto.nome, o.nome)) }))
+    .filter(x => x.sim >= 0.6)
+    .sort((a, b) => a.o.preco - b.o.preco || b.sim - a.sim)
+    .slice(0, max)
+    .map(x => x.o);
+}
+
+function montaPedidoMesmoProduto(original, ofertas) {
+  const um = p => ({ loja: p.loja, nome: p.nome.slice(0, 160), preco: p.preco, nota: p.nota || undefined, vendas: p.vendas || p.avaliacoes || undefined });
+  return `Você compara produtos de lojas online.
+Produto escolhido: ${JSON.stringify(um(original))}
+
+Ofertas de outras lojas (JSON):
+${JSON.stringify(ofertas.map((p, n) => ({ n, ...um(p) })))}
+
+Quais ofertas são O MESMO produto do escolhido? Mesmo produto = mesmo item, mesmo modelo ou tipo, mesma quantidade (kit de 4 não é kit de 2), mesmo tamanho ou capacidade e mesmas funções principais. Marca pode faltar no título; se a marca aparecer e for diferente, não é o mesmo. Parecido não basta: na dúvida, não é o mesmo.
+Responda SÓ com JSON: {"iguais":[números n das ofertas que são o mesmo produto]}`;
+}
+
+/** Fica com a versão mais barata entre a escolhida e as confirmadas como iguais. */
+function maisBarato(original, ofertas, resposta) {
+  const iguais = ((resposta && resposta.iguais) || []).filter(n => Number.isInteger(n) && ofertas[n]).map(n => ofertas[n]);
+  const todas = [original, ...iguais].sort((a, b) => a.preco - b.preco);
+  return { melhor: todas[0], iguais };
+}
+
 /* ---------------- IA ---------------- */
 
 function montaPedidoIA(candidatos, noAr, quantos, natal) {
@@ -209,7 +254,7 @@ function linhaDaPlanilha(e, cfg) {
     'Loja': p.loja,
     'Link': p.link,
     'Imagem': p.imagem,
-    'Origem': 'garimpeiro (extensão)',
+    'Origem': 'garimpeiro (extensão)' + (e.comparacao ? ' · ' + e.comparacao : ''),
     'ID': p.id || '',
     'Nota': p.nota ? String(p.nota) : '',
     'Vendas': formataVendas(p.vendas || p.avaliacoes),
@@ -219,5 +264,5 @@ function linhaDaPlanilha(e, cfg) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { normaliza, listaDeTexto, formataPreco, formataVendas, hojeBR, ehEpocaDeNatal, passaNoFiltro, pontua, criaVerificadorPlanilha, chaveImagem, chavesDoProduto, montaPedidoIA, extraiJSON, validaEscolhas, linhaDaPlanilha };
+  module.exports = { normaliza, listaDeTexto, formataPreco, formataVendas, hojeBR, ehEpocaDeNatal, passaNoFiltro, pontua, criaVerificadorPlanilha, chaveImagem, chavesDoProduto, pareceMesmoNome, candidatosMaisBaratos, montaPedidoMesmoProduto, maisBarato, montaPedidoIA, extraiJSON, validaEscolhas, linhaDaPlanilha };
 }

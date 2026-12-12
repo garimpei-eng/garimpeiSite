@@ -252,6 +252,53 @@ async function voltarAoCard(tabId, p) {
   if (p.onde.tipo === 'busca') { await pagina(tabId, 'buscar', loja, p.onde.valor); await espera(2500); }
 }
 
+/** Busca um termo numa loja e devolve as ofertas da tela (pra comparar preço). */
+async function buscarEmLoja(tabId, loja, termo) {
+  if (loja === 'shein' || !(await estaNaLoja(tabId, loja))) {
+    await abrir(tabId, URLS[loja]);
+    if (!(await estaNaLoja(tabId, loja))) return [];
+    await pagina(tabId, 'esperarCards', loja, 20000);
+  }
+  const ok = await pagina(tabId, 'buscar', loja, termo);
+  if (!ok) return [];
+  if (loja === 'shein') await espera(2500);
+  const lista = (await pagina(tabId, 'coletar', loja)) || [];
+  return lista.map(p => ({ ...p, lojaKey: loja, onde: { tipo: 'busca', valor: termo }, busca: termo }));
+}
+
+/**
+ * Procura o achado escolhido nas outras lojas. Se o mesmo produto estiver mais
+ * barato, troca pela versão mais barata (o link sai dessa loja). Anota o que achou.
+ */
+async function compararPreco(tabId, e, cfg, lojasOk, jaTem, log) {
+  const original = e.produto;
+  const outras = lojasOk.filter(l => l !== original.lojaKey);
+  if (!outras.length) return;
+  const ofertas = [];
+  for (const loja of outras) {
+    await andamento(`Comparando preço: ${e.nome} em ${NOME_LOJA[loja]}`);
+    try { ofertas.push(...(await buscarEmLoja(tabId, loja, e.nome))); }
+    catch (err) { log.problemas.push(`${NOME_LOJA[loja]}: comparação de "${e.nome}" falhou (${err.message})`); }
+  }
+  const mais = candidatosMaisBaratos(e, ofertas, cfg, jaTem);
+  let melhor = original, iguais = [];
+  if (mais.length) {
+    try {
+      const r = await perguntaIA(cfg, montaPedidoMesmoProduto(original, mais));
+      ({ melhor, iguais } = maisBarato(original, mais, r));
+    } catch (err) { log.problemas.push(`comparação de "${e.nome}": IA falhou (${err.message})`); }
+  }
+  const visto = [original, ...iguais].map(p => `${NOME_LOJA[p.lojaKey]} ${formataPreco(p.preco)}`);
+  e.comparacao = iguais.length
+    ? `comparado: ${visto.join(', ')}`
+    : `comparado em ${outras.map(l => NOME_LOJA[l]).join(' e ')}: sem versão mais barata`;
+  if (melhor !== original) {
+    log.comparacoes = log.comparacoes || [];
+    log.comparacoes.push(`${e.nome}: ${NOME_LOJA[original.lojaKey]} ${formataPreco(original.preco)} → ${NOME_LOJA[melhor.lojaKey]} ${formataPreco(melhor.preco)}`);
+    e.produto = melhor;
+  }
+}
+
 async function rodada(origem) {
   if (rodando) return;
   rodando = true;
@@ -276,12 +323,14 @@ async function rodada(origem) {
     const tabId = janela.tabs[0].id;
 
     let todos = [];
+    const lojasOk = [];
     for (const loja of ['ml', 'shopee', 'shein']) {
       if (!cfg.lojas[loja]) continue;
       await andamento(`${NOME_LOJA[loja]}: abrindo a central`);
       try {
         const r = await coletarLoja(tabId, loja, cfg, natal);
         todos.push(...r.candidatos);
+        if (r.candidatos.length) lojasOk.push(loja);
         log.problemas.push(...r.problemas);
       } catch (e) {
         log.problemas.push(NOME_LOJA[loja] + ': ' + e.message);
@@ -325,6 +374,13 @@ async function rodada(origem) {
     let ondeAtual = '';
     for (const e of escolhas) {
       if (prontos.length >= cfg.porRodada) break;
+      if (cfg.compararPrecos) {
+        await compararPreco(tabId, e, cfg, lojasOk, jaTem, log);
+        ondeAtual = '';
+        // a versão mais barata pode ser um produto que já entrou nesta rodada
+        const ks = chavesDoProduto(e.produto);
+        if (prontos.some(x => chavesDoProduto(x.produto).some(k => ks.includes(k)))) continue;
+      }
       const p = e.produto;
       await andamento(`Gerando link: ${e.nome}`);
       const onde = p.lojaKey + JSON.stringify(p.onde);
@@ -369,6 +425,7 @@ function resumir(log) {
   l.push(log.erro ? 'Rodada com erro: ' + log.erro : `Rodada ok: ${log.novos.length} achado(s) novo(s).`);
   if (log.vistos !== undefined) l.push(`Produtos vistos: ${log.vistos}. Passaram nos filtros: ${log.filtrados || 0}.`);
   if (log.novos.length) l.push('Novos: ' + log.novos.join(' | '));
+  if (log.comparacoes && log.comparacoes.length) l.push('Mais barato em outra loja: ' + log.comparacoes.join(' | '));
   if (log.problemas.length) l.push('Avisos: ' + log.problemas.join(' | '));
   return l.join('\n');
 }

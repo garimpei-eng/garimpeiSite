@@ -6,8 +6,9 @@ Faz o garimpo do Garimpei sem o Claude. Em cada rodada (8h36, 12h36 e 18h36), el
 2. Abre uma janela do Chrome e passa pelas centrais de afiliado do Mercado Livre, da Shopee e da Shein, com o teu login. Lá ela lê os produtos recomendados e faz algumas buscas por casa, tech, beleza e, até 24/12, Natal.
 3. Tira o que não serve: preço fora da faixa, nota baixa, poucas vendas, oferta relâmpago, palavras proibidas e o que já está no ar.
 4. Manda os melhores pra IA, que escolhe os 8 achados e escreve o nome curto e a frase no tom do Garimpei.
-5. Gera o link de afiliado clicando em "Compartilhar → Copiar link" (ML), "Obter link" (Shopee) ou "Ganhe" (Shein).
-6. Grava as linhas na aba **Achados**, com Mostrar = "sim", e um resumo na aba **Garimpo log**. Também avisa por notificação no Windows.
+5. Compara o preço: procura cada achado escolhido nas outras lojas e, se o mesmo produto estiver mais barato em outra, fica com essa versão (a IA confere se é mesmo o mesmo produto). O que foi comparado fica anotado na coluna **Origem** da planilha. Dá pra desligar nas opções.
+6. Gera o link de afiliado clicando em "Compartilhar → Copiar link" (ML), "Obter link" (Shopee) ou "Ganhe" (Shein).
+7. Grava as linhas na aba **Achados**, com Mostrar = "sim", e um resumo na aba **Garimpo log**. Também avisa por notificação no Windows.
 
 O PC precisa estar ligado, com o Chrome aberto e logado nas três centrais. Se a rodada atrasar mais de 3 horas (PC desligado), ela é pulada.
 

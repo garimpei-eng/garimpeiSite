@@ -262,7 +262,9 @@
       const id = (a.href.match(/product_offer\/(\d+)/) || [])[1] || '';
       const linhas = card.innerText.split('\n').map(s => s.trim()).filter(Boolean);
       const nome = linhas.find(l => l.length > 15 && !/R\$|%|vendid|comiss/i.test(l)) || '';
-      const precos = (card.innerText.match(/R\$\s?[\d.]+(?:,\d{2})?/g) || []).map(preco);
+      // preço: ignora as linhas de comissão ("Ganhe R$ 2,50"), que não são o preço do produto
+      const textoPreco = linhas.filter(l => !/comiss|ganh|receba|ganho/i.test(l)).join('\n');
+      const precos = (textoPreco.match(/R\$\s?[\d.]+(?:,\d{2})?/g) || []).map(preco);
       const com = (card.innerText.match(/(\d+(?:[.,]\d+)?)\s*%/) || [])[0] || '';
       const vend = (card.innerText.match(/(\d[\d.,]*\s*(?:mil|k)?\+?)\s*vendid/i) || [])[1];
       return {

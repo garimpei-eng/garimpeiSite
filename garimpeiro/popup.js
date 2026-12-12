@@ -17,6 +17,7 @@ async function atualiza() {
     l.push(ultima.erro ? 'Erro: ' + ultima.erro : `${ultima.novos.length} achado(s) novo(s)`);
     if (ultima.vistos !== undefined) l.push(`Vistos: ${ultima.vistos} · passaram nos filtros: ${ultima.filtrados || 0}`);
     if (ultima.novos.length) l.push('\n' + ultima.novos.map(n => '• ' + n).join('\n'));
+    if (ultima.comparacoes && ultima.comparacoes.length) l.push('\nMais barato em outra loja:\n' + ultima.comparacoes.map(n => '• ' + n).join('\n'));
     if (ultima.problemas.length) l.push('\nAvisos:\n' + ultima.problemas.map(n => '• ' + n).join('\n'));
     $('ultima').textContent = l.join('\n');
   }

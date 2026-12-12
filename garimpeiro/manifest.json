@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Garimpeiro do Garimpei",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Garimpa achados nas centrais de afiliado (Mercado Livre, Shopee e Shein) e grava na planilha do Garimpei.",
   "icons": { "48": "icone48.png", "128": "icone128.png" },
   "action": { "default_popup": "popup.html", "default_icon": { "48": "icone48.png" } },

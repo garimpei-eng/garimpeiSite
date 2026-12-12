@@ -5,6 +5,7 @@ const PADRAO = {
   porRodada: 8,
   natalAte: '12-24',          // até esse dia (mm-dd), metade dos achados é de Natal
   publicarDireto: true,       // true = entra com Mostrar "sim"
+  compararPrecos: true,       // procura o mesmo produto nas outras lojas e fica com o mais barato
 
   lojas: { ml: true, shein: true, shopee: true },
 
